@@ -45,17 +45,20 @@ no record: open no run, ask nothing about ideas or lanes, and carry the command
 out as before the idea record, skipping every step marked **Idea record**.
 
 **Idea record: decisions the agent makes.** In a console run, the idea's
-decisions are the agent's when `akka_run_context` answers `decisions: agent`.
-Where `akka_run_context` carries no `decisions`, call the `akka_run_decide` MCP
-tool with `ask: true` for the first decision: `allowed: true` means they are the
-agent's, and a refusal means they are a person's. While they are the agent's,
-this command makes each decision it would otherwise leave to a person and
-records it with `akka_run_decide`, with `reason` saying why in one line. A
-question it would ask is not closed `waiting`: answer it with `decision:
-answer`, `subject` the question and `text` the answer, then go on with that
-answer. A refusal from `akka_run_decide` (such as `decisions-person`,
-`person-only` or `decisions-locked`) leaves that decision with a person: close
-the run `waiting` with the question, as above. A decision in
+decisions are the agent's when `akka_run_context` answers `decisions: agent`,
+and a person's when it answers `decisions: person`. Only where
+`akka_run_context` carries no `decisions`, call the `akka_run_decide` MCP tool
+with `ask: true` for the first decision: `allowed: true` means they are the
+agent's, and a refusal whose `refused` is `decisions-person` means they are a
+person's. While they are the agent's, this command makes each decision it would
+otherwise leave to a person and records it with `akka_run_decide`, with
+`reason` saying why in one line. A question it would ask is not closed
+`waiting`: answer it with `decision: answer`, `subject` the question and `text`
+the answer, then go on with that answer. A refusal whose `refused` is
+`decisions-person` means the decisions are a person's from then on. Any other
+refusal (such as `person-only`, `decision-reversed` or `no-spec`) leaves only
+that one decision with a person, handled as this command handles a person's
+decision, and the command goes on with its other decisions. A decision in
 `akka_run_context`'s `agentDecisions` whose `reversed` is set is not made again:
 follow the reversal's `note`. When the decisions are a person's, or
 `akka_run_decide` is not available, this paragraph does not apply, and on a
@@ -197,7 +200,18 @@ A `NOT_READY` verdict says what is blocking and what to do about it:
    "coverage gate" / "adequacy review". Offer *"say 'show details' for the full
    checklist"* for the manifest.
 
-4. **Close the run**. If a run was opened, call the `akka_run_close` MCP tool
+4. **Idea record: the agent's sign-off.** In a console run whose decisions are
+   the agent's (see *Idea record: decisions the agent makes*), when the verdict
+   is `READY_TO_SHIP`, give the sign-off a person would give: for each exit
+   condition in the manifest that a person signs off and that is not signed off
+   yet, call `akka_run_decide` with `decision: signoff`, `subject` the
+   condition's id, and `reason` saying in one line why it holds, before the
+   close. A condition a person declined is never signed off; a refusal leaves
+   that condition with a person, and the command goes on. A `NOT_READY` verdict
+   signs off nothing: it waits on the person, and the run closes as usual.
+   Strikes and waivers stay with the person whatever the verdict.
+
+5. **Close the run**. If a run was opened, call the `akka_run_close` MCP tool
    with `run` set to its id, `outcome: ok`, and no outputs. The CLI writes the manifest beside
    the receipt from the recorded conform results, with the engine's verdict.
    Where the tool is not available, run `akka specify run close --run <id> --outcome ok`. Do
@@ -205,7 +219,7 @@ A `NOT_READY` verdict says what is blocking and what to do about it:
    because the manifest carries it. On an error, print its message; the verdict
    already reported stands. After the close, run `git status --porcelain -- .akka/record/` and end the final message with one line naming the files it lists, such as "Record files to commit with your work: .akka/record/<id>/…". This command does not commit the record. When git is not available, the line says the record is in `.akka/record/<id>/`.
 
-5. **Stop and name the ship command**: `/akka:ship`, or `/akka:deploy` on the
+6. **Stop and name the ship command**: `/akka:ship`, or `/akka:deploy` on the
    Deploy to Akka lane. Ship is never started automatically.
 
 ## Key rules
@@ -226,6 +240,9 @@ A `NOT_READY` verdict says what is blocking and what to do about it:
   definition of done it never defined.
 - Never resolve a condition to get a better verdict. Sign-off, strike, and
   waive are the user's decisions to record, not steps to reach `READY_TO_SHIP`.
+  The one exception is step 4: in a console run whose decisions are the agent's,
+  a `READY_TO_SHIP` verdict is followed by the agent's sign-off through
+  `akka_run_decide`.
 - `blocked-outside-project` is not the user's failure. Report it as a missing
   tool or policy change and name what is missing.
 
@@ -241,7 +258,9 @@ A `NOT_READY` verdict says what is blocking and what to do about it:
 - [ ] Any red prohibition was named as a prohibition rather than folded in with
       the ordinary open items.
 - [ ] No condition was signed off, struck, or waived in the course of running
-      this command.
+      this command, except the agent's sign-offs through `akka_run_decide` in
+      step 4, given only on a `READY_TO_SHIP` verdict in a console run whose
+      decisions are the agent's.
 - [ ] The run was opened with `akka_run_start` after the mode check, against the idea found from its feature, and closed with `akka_run_close`, or the CLI was reported as
       predating the idea record.
 - [ ] The command stopped and named the ship command; Ship is never started

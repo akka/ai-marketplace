@@ -18,7 +18,7 @@ $ARGUMENTS
 
 You **MUST** consider the user input before proceeding (if not empty).
 
-In a console run, skip the `akka specify probes --help` check in this paragraph. A console run has no shell, so no `akka specify` command runs; each probes step below is skipped and records that probes were not run. The one exception is `akka specify idea mock propose` for a mock sent back (see *Idea record: mocks sent back*), where the run's shell admits it.
+In a console run, skip the `akka specify probes --help` check in this paragraph. A console run has no shell, so no `akka specify` command runs; each probes step below is skipped and records that probes were not run.
 
 This command runs `akka specify probes` and `akka specify conform`, which need an akka CLI with discovery support. Check first: run `akka specify probes --help`. If its list of commands does not include `findings`, the CLI predates discovery: akka CLI 3.0.81 and earlier lack the discovery probes and gates, and refuse the discovery templates as well. Tell the person that discovery cannot run with this CLI and needs a newer akka CLI, name what is missing (`akka specify probes findings`, the discovery gates and the discovery templates), and stop without writing any file. On a CLI that passes this check, treat an `unknown command` or `unknown flag` error from an `akka specify` call, or a template refused as unknown, the same way within one step: name what is missing, skip that step, and say so. A `probes run` that fails only on `--database-var` is run again without it, and the report says the database's catalogue was not read.
 
@@ -58,17 +58,20 @@ no record: open no run, ask nothing about ideas or lanes, and carry the command
 out as before the idea record, skipping every step marked **Idea record**.
 
 **Idea record: decisions the agent makes.** In a console run, the idea's
-decisions are the agent's when `akka_run_context` answers `decisions: agent`.
-Where `akka_run_context` carries no `decisions`, call the `akka_run_decide` MCP
-tool with `ask: true` for the first decision: `allowed: true` means they are the
-agent's, and a refusal means they are a person's. While they are the agent's,
-this command makes each decision it would otherwise leave to a person and
-records it with `akka_run_decide`, with `reason` saying why in one line. A
-question it would ask is not closed `waiting`: answer it with `decision:
-answer`, `subject` the question and `text` the answer, then go on with that
-answer. A refusal from `akka_run_decide` (such as `decisions-person`,
-`person-only` or `decisions-locked`) leaves that decision with a person: close
-the run `waiting` with the question, as above. A decision in
+decisions are the agent's when `akka_run_context` answers `decisions: agent`,
+and a person's when it answers `decisions: person`. Only where
+`akka_run_context` carries no `decisions`, call the `akka_run_decide` MCP tool
+with `ask: true` for the first decision: `allowed: true` means they are the
+agent's, and a refusal whose `refused` is `decisions-person` means they are a
+person's. While they are the agent's, this command makes each decision it would
+otherwise leave to a person and records it with `akka_run_decide`, with
+`reason` saying why in one line. A question it would ask is not closed
+`waiting`: answer it with `decision: answer`, `subject` the question and `text`
+the answer, then go on with that answer. A refusal whose `refused` is
+`decisions-person` means the decisions are a person's from then on. Any other
+refusal (such as `person-only`, `decision-reversed` or `no-spec`) leaves only
+that one decision with a person, handled as this command handles a person's
+decision, and the command goes on with its other decisions. A decision in
 `akka_run_context`'s `agentDecisions` whose `reversed` is set is not made again:
 follow the reversal's `note`. When the decisions are a person's, or
 `akka_run_decide` is not available, this paragraph does not apply, and on a
@@ -95,32 +98,16 @@ the topic is settled, the run closes `waiting` with that question, whoever makes
 the idea's decisions, because only the person settles a topic; on the re-run, a yes sets the topic `settled` and
 the run closes as usual.
 
-**Idea record: mocks sent back.** In a console run, `akka_run_context` answers
-`sentBackMocks`, the mocks of the idea a person sent back, each `{ screen,
-version, comment, file }`: the screen, the version sent back, the person's
-comment and the version's file. When it holds any, they are this run's work,
-before the step from the arguments. For each one:
+Confirming the understanding (`confirm`, which `PROC-FINDINGS-CONFIRMED` reads)
+also stays with the person whoever makes the idea's decisions: the agent never
+answers an understanding item about its own findings, and never records one with
+`akka_run_decide`. In a console run, `confirm` closes the run `waiting` with the
+first open item as its question, and the re-run records the person's answer from
+`questions`.
 
-1. Read the file and the comment. Make the next version: change what the
-   comment asks for and keep the rest. Write it as one self-contained HTML file
-   at `discovery/<topic>/mocks/<screen>.html`.
-2. Propose it with `akka specify idea mock propose <idea> <screen> --change
-   <change> --file discovery/<topic>/mocks/<screen>.html --about "<what this
-   version changes, in one sentence>"`, with `<idea>` the `idea`
-   `akka_run_context` answered. `<change>` is `changes` when the project has
-   the screen (`.akka/screens/<screen>.json` exists) and `new` otherwise; a new
-   screen also passes `--title` and `--used-by` as the version sent back named
-   them in its record under `.akka/record/<idea>/mocks/`. The CLI records it as
-   the next version, waiting on a person.
-3. A refusal, or a shell that does not admit the command, closes the run
-   `failed` with the CLI's message or the command that could not run.
-
-The run's outputs name each file written. Accepting a mock and sending one back
-are a person's, whoever makes the idea's decisions: this command never does
-either.
-
-The topic list (no input) and `--prework` write no topic's files and open no
-run.
+On a laptop run, the topic list (no input) and `--prework` write no topic's
+files and open no run. In a console run, no input means the topic
+`akka_run_context` answers, as above.
 
 **Idea record: find or start the topic's idea.** On a laptop run, once the topic
 is known from the input (see *Input* below), find its idea in `akka specify idea
@@ -242,7 +229,7 @@ The input is `<topic> <sub-command> [context]`:
 
 Read the input this way:
 
-1. Empty: run the topic list.
+1. Empty: on a laptop run, run the topic list. In a console run, use the topic `akka_run_context` answers, as if it were the input.
 2. It starts with `--prework`: run the pre-work step.
 3. The first word is a sub-command word (`research`, `landscape`, `concepts`, `system`, `scan`, `confirm` or `mock`): the topic was left out. With exactly one topic in the project, use that one. With several, list them and ask which, with your suggestion. With none, ask the topic questions below and create it first.
 4. Otherwise the first word is the topic name. A second word that is a sub-command runs that step for the topic; any other text is context. Text after the sub-command is context for it (for example `refunds system ../legacy-app` or `checkout mock mocks/checkout.html`).
@@ -734,7 +721,7 @@ Then carry on or stop. In a console run, skip this step: the console moves the i
 
 - [ ] `akka_sdd_list_specs` and `akka_sdd_constitution` were called, and the topic's files, the project-level files and every topic's `topic.md` were read before any question was asked.
 - [ ] The topic's `notes.md` and `materials.md` were read first; every material read is marked `read` or `unreachable`; no more than three questions came from them; findings drawn from a material cite it as `S-<CODE>-<n>`; a database was used by its variable's name only.
-- [ ] The topic and step were read from the input as described (the topic list ran when there was no input; with several topics and none named, the person was asked which); a new topic was created after at most three questions, with a code unique in the project and a name that is not a sub-command word; the scan offer was asked once and recorded in `topic.md`.
+- [ ] The topic and step were read from the input as described (on a laptop run the topic list ran when there was no input, and in a console run the topic was `akka_run_context`'s; with several topics and none named, the person was asked which); a new topic was created after at most three questions, with a code unique in the project and a name that is not a sub-command word; the scan offer was asked once and recorded in `topic.md`.
 - [ ] Every link, shared document or web page read has a snapshot with its sha256 and date, or `snapshot: withheld` with a reason (it holds a secret), or its line reads `unreachable`; no secret was saved; a changed re-read added a snapshot and kept the old one.
 - [ ] `## Wanted` lines follow the format; no wish was marked provided or declined without the person's words; a material added for a wish carries `fulfils:`.
 - [ ] `scan`: examples follow the `X` format with evidence from `feeds: scan` materials (a link has a snapshot; an attached file needs none); borrow and pitfall findings are `inferred` with `reasoning:` and each is an understanding item with `from:`; public web sources were used only with the person's agreement: `scan: yes` for the scan, or `web: yes` in `topic.md`.
@@ -748,6 +735,6 @@ Then carry on or stop. In a console run, skip this step: the console moves the i
 - [ ] `--prework`: the pack has how to use, the request list first, the strongest-model note, Prompt 0, numbered prompts each naming its output file, the kickoff brief last, and a specification seed, with no customer, product or person named.
 - [ ] `research`, `landscape`, `scan`, `concepts` and `system` split their work into threads; where the harness could start sub-agents, two or more independent threads ran together, at most eight at a time, in sub-agents numbered `agent-<n>` whose prompts began `[akka-agent: agent-<n>]`, and otherwise the threads ran one after another and the report said so; probes ran in this session; sub-agents ran no command, asked the person nothing and wrote only snapshots; this session numbered and merged their results, marked each material, recorded conflicts between threads as understanding items, and the report named each thread and its agent.
 - [ ] The report gave the files written, the findings added by status, and one recommended next step.
-- [ ] In a console run, the step came from the arguments, and given only the topic the run carried out the topic's recommended next step rather than reporting where the topic stands; each mock in `sentBackMocks` was remade as its next version and proposed with `akka specify idea mock propose`, or the run closed `failed` naming why.
+- [ ] In a console run, the step came from the arguments, and given only the topic the run carried out the topic's recommended next step rather than reporting where the topic stands.
 - [ ] Apart from the topic list, the run was opened with `akka_run_start` before any other step and closed with `akka_run_close` naming the files written, or the CLI was reported as predating the idea record.
 - [ ] With a run, the command carried on into `next.command` only when `akka specify idea next` answered `go: true`; otherwise it stopped, printed the reason and named the next command.
