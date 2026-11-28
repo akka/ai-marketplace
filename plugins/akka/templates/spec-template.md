@@ -126,6 +126,16 @@
 - **FR-006**: System MUST authenticate users via [NEEDS CLARIFICATION: auth method not specified - email/password, SSO, OAuth?]
 - **FR-007**: System MUST retain user data for [NEEDS CLARIFICATION: retention period not specified]
 
+### Experience Requirements *(include when the discovery topic places experience rules that apply)*
+
+<!--
+  One item for each rule of the project's experience standard that applies to this idea, as
+  /akka:discover <topic> experience placed it. The parentheses name the rule; the text says what
+  the screens it applies to MUST do, following the owner's settled answers. No Traceability row.
+-->
+
+- **XR-001** ([rule id, e.g., "XP-A-1"]): [Screens] MUST [what the rule asks, e.g., "meet WCAG 2.2 at level AA"]
+
 ### Key Entities *(include if feature involves data)*
 
 - **[Entity 1]**: [What it represents, key attributes without implementation]

@@ -194,7 +194,7 @@ Each topic folder holds a header file, `topic.md`, written from the `topic` temp
 
 The skipped fields appear only when `scan: skipped`. `probes:` lists the built-in probes the person allowed, or `none`. `web:` records whether the person agreed to searching the public web, and `web-on:` the date of the answer; both are absent until the person has been asked. A topic that has no Choices line, or a Choices line without `probes:` or `web:`, is asked when the step that needs the answer first runs, and the answer is written into the Choices line (the line is added when it is missing).
 
-- **Topic name**: the folder name, in lower case with words joined by `-` (`refund-approval`). It is never one of the sub-command words `research`, `landscape`, `concepts`, `system`, `scan`, `confirm` or `mock`, and never begins with `-`.
+- **Topic name**: the folder name, in lower case with words joined by `-` (`refund-approval`). It is never one of the sub-command words `research`, `landscape`, `concepts`, `system`, `scan`, `confirm`, `experience` or `mock`, and never begins with `-`.
 - **Code**: two to four capital letters, unique among the project's topics, assigned when the topic is created and never changed (`PAY` for refund approval). Every identifier the topic writes carries it, so identifiers from two topics never collide.
 - **Track**: ideation for a new idea, modernization for a rebuild of an existing system.
 - **Scope**: `project` when the topic is about the whole project, otherwise the name of the area it covers. The Story draws a project-scoped topic in its overview and an area topic in its own chapter.
@@ -238,6 +238,7 @@ The input is `<topic> <sub-command> [context]`:
 | `<topic> system` | Examines an existing system: its structure and its behaviour | `discovery/<topic>/system-map.md`, `discovery/<topic>/behaviour.md` |
 | `<topic> scan` | Studies similar products, open-source projects, case studies and write-ups for what others built, what was received well, what drew complaints, and what it means for the idea | `discovery/<topic>/scan.md`; scan sources in `materials.md`; borrow and pitfall items in `understanding.md` |
 | `<topic> confirm` | Explains the understanding item by item for a person to agree, amend, comment on or disagree with | `discovery/<topic>/understanding.md` |
+| `<topic> experience` | Places every rule of the project's experience standard for the idea's screens, and asks the owner where the standard does not decide | `discovery/<topic>/experience.yaml` |
 | `<topic> mock` | Registers storyboards, mocks and animatics and records their review | `discovery/<topic>/mocks/index.md` |
 | `--prework <engagement>` | Writes a pre-work prompt pack for someone to run before the first session | `discovery/prework/prompts.md` |
 
@@ -245,7 +246,7 @@ Read the input this way:
 
 1. Empty: on a laptop run, run the topic list. In a console run, use the topic `akka_run_context` answers, as if it were the input.
 2. It starts with `--prework`: run the pre-work step.
-3. The first word is a sub-command word (`research`, `landscape`, `concepts`, `system`, `scan`, `confirm` or `mock`): the topic was left out. With exactly one topic in the project, use that one. With several, list them and ask which, with your suggestion. With none, ask the topic questions below and create it first.
+3. The first word is a sub-command word (`research`, `landscape`, `concepts`, `system`, `scan`, `confirm`, `experience` or `mock`): the topic was left out. With exactly one topic in the project, use that one. With several, list them and ask which, with your suggestion. With none, ask the topic questions below and create it first.
 4. Otherwise the first word is the topic name. A second word that is a sub-command runs that step for the topic; any other text is context. Text after the sub-command is context for it (for example `refunds system ../legacy-app` or `checkout mock mocks/checkout.html`).
 
 ### Creating a topic
@@ -379,7 +380,7 @@ has nothing to record, its only line is `none: <what was checked>`, so a reader 
 
 ## Talking with the person
 
-- Ask one question at a time, never a list, and no more than five in a step, most important first. The items `confirm` presents and the reviews `mock` asks for are not counted as questions. Before asking, read the discovery files and anything the person pointed you to.
+- Ask one question at a time, never a list, and no more than five in a step, most important first. The items `confirm` presents, the questions `experience` asks and the reviews `mock` asks for are not counted as questions. Before asking, read the discovery files and anything the person pointed you to.
 - For each question, offer your suggested answer and why, so the person can reply "yes".
 - Write for someone who has never configured Akka. The first time you use a technical term, say what it means in a few plain words.
 - When the person answers "don't know", record it under Unknowns with who might know, and move on.
@@ -399,15 +400,16 @@ has nothing to record, its only line is `none: <what was checked>`, so a reader 
 
 ## A topic with no sub-command: where the topic stands
 
-1. List each of the topic's files and whether it exists: `notes.md`, `materials.md` (with how many materials are not read or unreachable), `research.md`, `landscape.md`, `concepts.md`, `system-map.md`, `behaviour.md`, `scan.md`, `understanding.md`, `mocks/index.md`. When `topic.md` reads `scan: skipped`, show the scan as skipped, with who skipped it and when, instead of a missing `scan.md`.
+1. List each of the topic's files and whether it exists: `notes.md`, `materials.md` (with how many materials are not read or unreachable), `research.md`, `landscape.md`, `concepts.md`, `system-map.md`, `behaviour.md`, `scan.md`, `understanding.md`, `experience.yaml`, `mocks/index.md`. When `topic.md` reads `scan: skipped`, show the scan as skipped, with who skipped it and when, instead of a missing `scan.md`.
 2. Count its findings by status, its understanding items by response and how many open, rethink or disagreed items are high-impact, its mocks by approval (approved, changes-requested, pending), and its wishes in the Wanted section of `materials.md` by status (wanted, provided, declined).
 3. Recommend one next step, the first that applies:
    1. The first missing file in the track's order:
       - ideation: research, scan if the scan was chosen, landscape, concepts;
       - modernization: research, system, concepts, then landscape and scan if the person wants them.
-   2. A UI is part of the work and the topic's `mocks/index.md` has nothing approved: `/akka:discover <topic> mock`.
-   3. There are findings that are not confirmed, or high-impact items still open, rethink or disagreed: `/akka:discover <topic> confirm`.
-   4. Otherwise: ask the person whether the topic is settled, and then `/akka:specify`, which cites the confirmed findings.
+   2. A UI is part of the work and the topic's `experience.yaml` is missing, leaves a rule of the standard not placed, or has a question not settled: `/akka:discover <topic> experience`.
+   3. A UI is part of the work and the topic's `mocks/index.md` has nothing approved: `/akka:discover <topic> mock`.
+   4. There are findings that are not confirmed, or high-impact items still open, rethink or disagreed: `/akka:discover <topic> confirm`.
+   5. Otherwise: ask the person whether the topic is settled, and then `/akka:specify`, which cites the confirmed findings.
 4. Show the result as a short table of files and counts, then the one recommendation with its reason. Write nothing, except `topic.md` when the topic was just created.
 
 ## research
@@ -668,12 +670,65 @@ inference, so the person knows they are judging a guess.
 6. **Update Outcome**: counts by response, open high-impact items, and the session's date and participants.
 7. **Report** which findings are now confirmed and citable, and which high-impact items remain open, rethink or disagreed. A high-impact item counts as settled only when its newest version has an agree or amend, and no comment follows that version without an `answer` line after it.
 
+## experience
+
+**Purpose**: Before any mock is made, decide how the project's experience standard (its rules for
+screens: branding, the design system, wording, accessibility and patterns) holds for this idea:
+every rule applies to the idea and to which of its screens, or it does not, and why. Where the
+standard does not decide, the idea's owner does.
+
+**Writes**: `discovery/<topic>/experience.yaml`.
+
+1. **Read the standard and the placement.** Call the `akka_sdd_experience` MCP tool with `topic`
+   set to the topic's folder name (in a console run, `akka_run_context`'s `topic`). It answers
+   `{standard, idea}`: the merged rules of the company and the project, and the topic's placement,
+   with its rules that apply, those that do not, those `notPlaced`, its questions with any settled
+   answers, and the `problems` found in the file. Where the tool is not available, the CLI
+   predates the experience standard: say so, skip this step, and write nothing.
+2. **Write `experience.yaml`** in this form, adding to what is there and keeping every settled
+   answer:
+
+   ```yaml
+   screens:                      # the screens this idea adds or changes
+     - {name: Submit for a customer, change: new}      # change: new or changed
+   rules:                        # every rule of the standard, placed once
+     - {rule: XP-BR-2, applies: true, screens: [Submit for a customer]}  # no screens: all of them
+     - {rule: XP-DS-2, applies: false, why: No component is needed that the design system lacks.}
+   questions:                    # where the standard does not decide
+     - id: XQ-1
+       question: A broker's own logo appears beside ours. Which rule holds?
+       rule: XP-BR-2             # the nearest rule
+       recommended: A broker's logo sits to the right of ours, at the same height.
+   ```
+
+   - `screens` names each screen the idea adds (`new`) or changes (`changed`), from the topic's
+     findings and the idea's words. A screen a rule names must be one of them.
+   - `rules` places every rule of the standard, each once: `applies: true` with the screens it
+     applies to (none listed means all of them), or `applies: false` with `why` in one sentence.
+     Place every rule listed in `notPlaced`, such as one added after an earlier run, and fix each
+     entry `problems` names.
+   - `questions` holds one item for each case the standard leaves open, numbered `XQ-<n>` after
+     the highest in the file, each with the nearest rule and a recommended answer.
+3. **Settle the questions with the owner.** On a laptop run, ask the idea's owner each question
+   that has no answer, one at a time, with its recommendation, and write their answer under it as
+   `answer`, `by` (their name or role) and `date` (`YYYY-MM-DD`). In a console run, whoever makes
+   the idea's decisions, the owner settles them in the console: while a question has no answer,
+   close the run `waiting` with the first one as its question (its id, the question and the
+   recommendation), and the re-run reads the answers from `akka_sdd_experience`. Never write an
+   answer the owner did not give.
+4. **Report** how many rules apply, how many do not, the screens, and the questions settled and
+   open. The step is done when every rule is placed and every question is settled.
+
 ## mock
 
 **Purpose**: Treat storyboards, mocks, animatics and prototypes as review artifacts, so that a
 person's approval, or the changes they asked for, is recorded and a plan can gate on it.
 
 **Template**: `mock-index`. **Writes**: `discovery/<topic>/mocks/index.md`.
+
+No mock is made or registered until the topic's `experience.yaml` exists and every question in
+it is settled: until then, run `/akka:discover <topic> experience` first. With a CLI that has no
+`akka_sdd_experience`, this does not hold.
 
 A mock entry is one list line in this exact form:
 
@@ -745,6 +800,8 @@ Then carry on or stop. In a console run, skip this step: the console moves the i
 - [ ] `system`: in a console run, the report says probes were not run; otherwise probe availability was shown with reasons, only the built-in probes listed in `topic.md` `probes:` ran (a missing `probes:` was asked once and recorded first), declared probes ran only after the person approved their exact command, `.akka/discovery/run.json` was written by `akka specify probes run`, a database material was passed by its variable's name with `--database-var`, exercising and database queries ran as declared probes through `akka specify probes run` so that `.akka/discovery/<probe>.json` exists for every probe a finding's `rung:` names, and no finding cites a probe that was not declared, was withheld or failed.
 - [ ] `concepts`: every concept is defined once, in its topic; a promoted concept has one `- see: <CODE>/C-<CODE>-<n> | shared` line in `discovery/concepts.md` and was promoted on the person's yes; every concept name defined differently by two topics has a conflict item in each topic's `understanding.md`.
 - [ ] `confirm`: items were presented one at a time, each showing the three default parts in plain language, readable on its own, with the example and the consequence behind "More"; every item is one `[U-<CODE>-<n>]` line with impact, covers, response and version, and its versions, comments and answer lines as indented thread lines; a response given after a comment without a new version has an `answer` line; every response, reason, comment, name and date came from the person; agreed and amended findings are `confirmed` with `understanding.md U-<CODE>-<n>` in their evidence.
+- [ ] `experience`: `akka_sdd_experience` was called with the topic; `experience.yaml` lists the idea's screens as `new` or `changed`, places every rule of the standard once (those `notPlaced` included), with `why` for each that does not apply and only listed screens named, and has an `XQ-<n>` question with the nearest rule and a recommendation for each case the standard leaves open; every answer, name and date came from the owner, and in a console run an open question closed the run `waiting`.
+- [ ] `mock`: no mock was made while `experience.yaml` was missing or held a question not settled, with a CLI that has `akka_sdd_experience`.
 - [ ] `mock`: every entry is one `[M-<CODE>-<n>]` line; every approval or change request came from the reviewer and is in Review History.
 - [ ] In a console run, each mock in `sentBackMocks` was made again from its comment and the version sent back, and its next version proposed with `akka_idea_mock_propose` before the step ran, or its refusal printed.
 - [ ] `--prework`: the pack has how to use, the request list first, the strongest-model note, Prompt 0, numbered prompts each naming its output file, the kickoff brief last, and a specification seed, with no customer, product or person named.
