@@ -44,6 +44,23 @@ console moves the idea on. A run with no shell for the akka CLI that
 no record: open no run, ask nothing about ideas or lanes, and carry the command
 out as before the idea record, skipping every step marked **Idea record**.
 
+**Idea record: decisions the agent makes.** In a console run, the idea's
+decisions are the agent's when `akka_run_context` answers `decisions: agent`.
+Where `akka_run_context` carries no `decisions`, call the `akka_run_decide` MCP
+tool with `ask: true` for the first decision: `allowed: true` means they are the
+agent's, and a refusal means they are a person's. While they are the agent's,
+this command makes each decision it would otherwise leave to a person and
+records it with `akka_run_decide`, with `reason` saying why in one line. A
+question it would ask is not closed `waiting`: answer it with `decision:
+answer`, `subject` the question and `text` the answer, then go on with that
+answer. A refusal from `akka_run_decide` (such as `decisions-person`,
+`person-only` or `decisions-locked`) leaves that decision with a person: close
+the run `waiting` with the question, as above. A decision in
+`akka_run_context`'s `agentDecisions` whose `reversed` is set is not made again:
+follow the reversal's `note`. When the decisions are a person's, or
+`akka_run_decide` is not available, this paragraph does not apply, and on a
+laptop run the person decides.
+
 **Idea record: a station sent back to.** When `akka_run_context` answers
 `sentBack` (`{ from, reason, by, at }`), the idea was sent back to this station
 from `from`, and `reason` says why. Work on that reason first: read it as the
@@ -83,8 +100,9 @@ Given that feature description, do this:
 
 2. **Find the next spec number**:
 
-   a. Call `akka_sdd_list_specs` and find the highest number N among the spec folders matching
-   `specs/[0-9]+-<short-name>`. Only folders with the exact short-name pattern count.
+   a. Call `akka_sdd_list_specs` and find the highest number N among all the spec folders named
+   `specs/[0-9]+-<name>`, whatever their name: `akka_sdd_create_spec` numbers a new folder after the
+   highest number in `specs/`.
 
    b. **Only with no idea record** (a CLI that predates it, see "Before anything else"), and never in a
    console run, which has no shell for git: also check the branches for the same pattern. Run `git fetch`,
@@ -98,9 +116,9 @@ Given that feature description, do this:
 
 2e. **Idea record: start the idea and open the run.** In a console run, skip the idea steps here and open the run by calling `akka_run_start` with `command: /akka:specify` and `args` only; the CLI joins the console's run, and its close links the spec from the outputs. On a laptop run, Discover is optional in every mode, so a new idea may start here. `/akka:specify` always records against a new idea or the idea of the discovery topic this feature continues, never an idea found from the git branch. Below, `<NNN-name>` is the id from step 2c. When the feature continues a discovery topic (the person names it, or the spec rests on its findings), look for that topic's idea in `akka specify idea list --json`: the idea whose `topic` is the topic's folder name and whose `spec` is null. When that idea has `derived: true`, it has no record yet: adopt it with `akka specify ideas adopt --idea <id>`, then use it. If there is one, link it to this spec with `akka specify idea link --idea <idea> --spec <NNN-name>`. Otherwise start a new idea: ask the person how it ships, Deploy to Akka (`akka`) or Commit to internal systems (`internal`), with your suggestion, then run `akka specify idea new --spec <NNN-name> --lane <lane> "<words>"` with the feature description as its words, quoted as one argument. When the adopt, `idea link` or `idea new` fails, in Enforced mode (`akka specify mode`) stop with the CLI's message; otherwise open no run, say in one line that this run is not recorded, and continue. Then open the run against that idea: call the `akka_run_start` MCP tool with `station: specify`, `command: /akka:specify`, `idea` set to it and `args` set to the user input. Where the tool is not available, run `akka specify run start --station specify --command /akka:specify --idea <idea> --args "<the user input>" --json`, with the input quoted as one argument. It answers JSON: `recorded`, and for a recorded run its `idea` and `run.id`. Keep both: the closing steps use them. When it answers `recorded: false`, continue without a run, and say in one line that this run is not recorded, with its `reason`. A refusal by rule is an error whose JSON is `{refused, message, remedy}`, `refused` naming the rule: `paused`, `limit`, `shipped`, `dropped`, `approval`, `order`, `no-idea-enforced`, `idea-unresolved` or `console-run`. Print `message` and `remedy` verbatim and stop, before step 2f, so no spec folder is created. Any other error, one without `refused` (such as no login), does not stop the command: continue without a run, and say in one line that this run is not recorded. Once the run is open, every way the command ends closes it. When the work fails (a build or tests fail, or a step stops the command early), call `akka_run_close` with `run`, `outcome: failed` and `error` set to what failed, in one line, then stop. Where the tool is not available, run `akka specify run close --run <id> --outcome failed --error "<what failed>"`. When the person stops the command, close the run with `outcome: stopped`. This holds in a console run too. The closing steps are for the work's normal end.
 
-2f. **Create the spec folder.** Only when step 2e has not stopped the command, call the `akka_sdd_create_spec` MCP tool with feature_name set to a short, hyphenated name derived from the user's feature description (e.g. "user-authentication"), `number` (N+1) and `short_name` parameters, along with the feature description. The tool creates a numbered feature directory under the specs directory, initializes spec.md from the template, and returns the path. Use this path as FEATURE_SPEC and its parent directory as FEATURE_DIR.
+2f. **Create the spec folder.** Only when step 2e has not stopped the command, call the `akka_sdd_create_spec` MCP tool with `feature_name` set to the short name from step 1 (`user-auth`) and nothing else. Never pass a numbered name such as `003-user-auth`: the tool numbers the folder itself, and a numbered name becomes `specs/004-003-user-auth`. The tool creates the numbered feature directory under the specs directory, initializes spec.md from the template, and returns the path. Use this path as FEATURE_SPEC and its parent directory as FEATURE_DIR.
 
-   **IMPORTANT**: The tool output contains `spec_file`. Its `branch_name` is only a folder name: the command creates no git branch from it.
+   **IMPORTANT**: The tool output contains `spec_file`. Its `branch_name` is FEATURE_DIR's folder name and the id from here on; when it differs from the id step 2c gave (a branch raised N), use `branch_name`. The command creates no git branch from it.
 
 3. Load `akka_sdd_get_template` to understand required sections.
 
@@ -261,7 +279,7 @@ Given that feature description, do this:
 
 9. **Idea record: close the run.** If a run was opened, call the `akka_run_close` MCP tool with `run` set to its id, `outcome: ok`, and `outputs` set to SPEC_FILE and `FEATURE_DIR/checklists/requirements.md` as project-relative paths. Where the tool is not available, run `akka specify run close --run <id> --outcome ok` with one `--file <path>` for each output. On an error, print its message; the spec already written stands. After the close, run `git status --porcelain -- .akka/record/` and end the final message with one line naming the files it lists, such as "Record files to commit with your work: .akka/record/<id>/…". This command does not commit the record. When git is not available, the line says the record is in `.akka/record/<id>/`.
 
-10. **Idea record: end waiting for the owner's approval.** When a run was opened, the spec now waits for the owner's approval before the next station runs, in either mode. Say so, and say how to give it: on the idea in the console's Ideas page, or `akka specify idea approve <idea> spec`, where `<idea>` is the idea the run start returned. Do not carry out `/akka:plan` or any later station. Name the next command for after the approval (`/akka:clarify` or `/akka:plan`) and stop. Without a run, name the next command and stop.
+10. **Idea record: end waiting for the owner's approval.** In a console run whose decisions are the agent's (see *Idea record: decisions the agent makes*), the agent approves the spec instead: before the close in step 9, call `akka_run_decide` with `decision: approve-spec`, `subject` set to FEATURE_DIR's folder name under `specs/` (`003-user-auth`), and `reason` saying in one line why the spec is ready for the next station. The approval counts once the run ends ok. Say that the agent approved the spec, name the next command and stop. A refusal leaves the approval with the owner, as below. Otherwise, when a run was opened, the spec now waits for the owner's approval before the next station runs, in either mode. Say so, and say how to give it: on the idea in the console's Ideas page, or `akka specify idea approve <idea> spec`, where `<idea>` is the idea the run start returned. Do not carry out `/akka:plan` or any later station. Name the next command for after the approval (`/akka:clarify` or `/akka:plan`) and stop. Without a run, name the next command and stop.
 
 11. **On a run that keeps no record (a CLI that predates the idea record, or no shell with `console: false`), the next step depends on the mode, exactly as before the idea record.** Run `akka specify mode` and read it.
 
@@ -408,7 +426,7 @@ Generation runs in the assistant; the engine detects the surfaces, verifies dete
 - [ ] The mode was read before any `akka_ec_*` call, and where the exit-condition set was dormant nothing was captured, approved or audited beyond the discovery gates.
 - [ ] Where the set was active: any checkable requirement in the feedback was captured as an exit condition + check via `akka_ec_capture`, surfaced for approval at the exit-condition level, and approved via `akka_ec_approve`.
 - [ ] Where the set was active: the active checks were reviewed adversarially and `akka_ec_adequacy_submit` was called; the plain `akka_ec_summary` (never internal ids) was shown to the user.
-- [ ] A short-name and next feature number were derived from `akka_sdd_list_specs` (and, with no idea record, the remote and local branches); the highest existing N was used and N+1 was passed to `akka_sdd_create_spec`.
+- [ ] A short-name and next feature number were derived from `akka_sdd_list_specs` (and, with no idea record, the remote and local branches); the highest existing N was used, and `akka_sdd_create_spec` was given the short name alone, with no number in it.
 - [ ] A refused run stopped the command before `akka_sdd_create_spec` ran, so no spec folder was created.
 - [ ] `akka_sdd_create_spec` ran in step 2f, after the run was opened or with none recorded, and created a numbered FEATURE_DIR and returned SPEC_FILE.
 - [ ] The specification was written to SPEC_FILE using the template structure, with all mandatory sections filled and section order preserved.
@@ -422,4 +440,5 @@ Generation runs in the assistant; the engine detects the surfaces, verifies dete
 - [ ] Existing diagrams affected by the source update were reported as potentially stale, with `/akka:visualize` suggested as an optional next step; all diagram files were left untouched.
 - [ ] Completion was reported with spec file path and checklist results.
 - [ ] With the idea record, the run was opened before the spec folder was created, against a new idea started with `--spec` or the continued topic's idea linked to the spec, and closed with `akka_run_close` naming the spec and its checklist; or the CLI was reported as predating the idea record.
+- [ ] In a console run whose decisions are the agent's, the agent approved the spec with `akka_run_decide` (`approve-spec`, the spec's folder as `subject`, and a reason) before the close, or the refusal left it with the owner; questions it would have asked were answered with `decision: answer`.
 - [ ] With a run, the command ended waiting for the owner's approval of the spec, with no later station carried out and the next command named. With a CLI that predates the idea record, the mode was read and the next step matched it: a recommendation in À la carte, and the sequence carried out here in Enforced, with no command named that the gate would refuse.
