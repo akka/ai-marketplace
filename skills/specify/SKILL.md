@@ -431,7 +431,7 @@ Generation runs in the assistant; the engine detects the surfaces, verifies dete
 
 - [ ] Where the spec rests on a topic's findings and `akka_sdd_experience` is available, it was called with the topic, and the spec has one `- **XR-<n>** (<rule id>): … MUST …` item under Experience Requirements for each rule that applies, following the settled answers, and cites the topic's findings in its functional requirements.
 - [ ] In a console run, the discovery gates were read with `akka_ec_status`, never `akka_ec_conform` or `akka_ec_summary`, or the report said they were not evaluated.
-- [ ] The mode was read before any `akka_ec_*` call, and where the exit-condition set was dormant nothing was captured, approved or audited beyond the discovery gates.
+- [ ] On a laptop run, the mode was read before any `akka_ec_*` call, and where the exit-condition set was dormant nothing was captured, approved or audited beyond the discovery gates.
 - [ ] Where the set was active: any checkable requirement in the feedback was captured as an exit condition + check via `akka_ec_capture`, surfaced for approval at the exit-condition level, and approved via `akka_ec_approve`.
 - [ ] Where the set was active: the active checks were reviewed adversarially and `akka_ec_adequacy_submit` was called; the plain `akka_ec_summary` (never internal ids) was shown to the user.
 - [ ] A short-name and next feature number were derived from `akka_sdd_list_specs` (and, with no idea record, the remote and local branches); the highest existing N was used, and `akka_sdd_create_spec` was given the short name alone, with no number in it.

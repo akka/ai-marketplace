@@ -88,7 +88,10 @@ send-back opened this station's visit.
 `sentBackMocks` (`[{ screen, version, comment, file }]`): each of the idea's
 mocks that a person sent back, the version sent back, their comment, and that
 version's file in the idea's record (empty when that version removed the
-screen). Before the step its arguments name, make each one again:
+screen). Remaking is held by the mock step's rule: while the topic's
+`experience.yaml` has a question that is not settled, run the step the
+arguments name and remake no mock; the remakes wait for a run after the owner
+settles it. Otherwise, before the step its arguments name, make each one again:
 
 1. Read the file and the comment. Write the next version as one self-contained
    HTML file, `discovery/<topic>/mocks/<screen>-v<n>.html` with `<n>` the
@@ -247,7 +250,7 @@ The input is `<topic> <sub-command> [context]`:
 | `<topic> system` | Examines an existing system: its structure and its behaviour | `discovery/<topic>/system-map.md`, `discovery/<topic>/behaviour.md` |
 | `<topic> scan` | Studies similar products, open-source projects, case studies and write-ups for what others built, what was received well, what drew complaints, and what it means for the idea | `discovery/<topic>/scan.md`; scan sources in `materials.md`; borrow and pitfall items in `understanding.md` |
 | `<topic> confirm` | Explains the understanding item by item for a person to agree, amend, comment on or disagree with | `discovery/<topic>/understanding.md` |
-| `<topic> experience` | Places every rule of the project's experience standard for the idea's screens, and asks the owner where the standard does not decide | `discovery/<topic>/experience.yaml` |
+| `<topic> experience` | Places every rule of the project's experience standard for the idea's screens, and asks the owner where the standard does not decide | `discovery/<topic>/experience.yaml`; `discovery/<topic>/experience-study.md` when the idea derives its standard |
 | `<topic> mock` | Registers storyboards, mocks and animatics and records their review | `discovery/<topic>/mocks/index.md` |
 | `--prework <engagement>` | Writes a pre-work prompt pack for someone to run before the first session | `discovery/prework/prompts.md` |
 
@@ -415,7 +418,7 @@ has nothing to record, its only line is `none: <what was checked>`, so a reader 
    1. The first missing file in the track's order:
       - ideation: research, scan if the scan was chosen, landscape, concepts;
       - modernization: research, system, concepts, then landscape and scan if the person wants them.
-   2. A UI is part of the work and the topic's `experience.yaml` is missing, leaves a rule of the standard not placed, or has a question not settled: `/akka:discover <topic> experience`.
+   2. A UI is part of the work, the `akka_sdd_experience` MCP tool is available, in a console run `akka_run_context`'s `experience.screens` is not `none`, and the topic's `experience.yaml` is missing, has a question with no `answer`, or leaves a rule of the standard in the `idea.notPlaced` that `akka_sdd_experience` answers for the topic: `/akka:discover <topic> experience`. Without the tool, this recommendation is never made.
    3. A UI is part of the work and the topic's `mocks/index.md` has nothing approved: `/akka:discover <topic> mock`.
    4. There are findings that are not confirmed, or high-impact items still open, rethink or disagreed: `/akka:discover <topic> confirm`.
    5. Otherwise: ask the person whether the topic is settled, and then `/akka:specify`, which cites the confirmed findings.
@@ -686,7 +689,8 @@ screens: branding, the design system, wording, accessibility and patterns) holds
 every rule applies to the idea and to which of its screens, or it does not, and why. Where the
 standard does not decide, the idea's owner does.
 
-**Writes**: `discovery/<topic>/experience.yaml`.
+**Writes**: `discovery/<topic>/experience.yaml`, and `discovery/<topic>/experience-study.md` when
+the idea derives its standard from another app.
 
 In a console run, `akka_run_context` answers `experience`, the choice the idea started with:
 `{screens, rules, derive}`, or null when it made none. With `screens: none` the idea has no
@@ -709,9 +713,13 @@ by it.
   *Snapshots* says of other links, and copy nothing of it into the topic.
 - Propose rules from what the study found, each with its part (`design-system`, `brand`,
   `accessibility`, `writing` or `patterns`), the rule as one sentence, its group of screens when
-  it holds for only some, and the studied screens that show it. The proposals go in the report.
-  Do not write them to `.akka/experience.yaml` or to `experience.yaml`, and approve none of them:
-  the person approves what to keep.
+  it holds for only some, and the studied screens that show it. Write the proposals, with the
+  screens studied and those skipped, to `discovery/<topic>/experience-study.md`, and name them in
+  the report. Do not write them to `.akka/experience.yaml` or to `experience.yaml`, and approve
+  none of them: the person approves what to keep.
+- The study runs once per idea. When `discovery/<topic>/experience-study.md` exists, a re-run of
+  this step (after a `waiting` close, for example) reads the proposals from it and studies
+  nothing again.
 
 1. **Read the standard and the placement.** Call the `akka_sdd_experience` MCP tool with `topic`
    set to the topic's folder name (in a console run, `akka_run_context`'s `topic`). It answers
@@ -751,7 +759,10 @@ by it.
    recommendation), and the re-run reads the answers from `akka_sdd_experience`. Never write an
    answer the owner did not give.
 4. **Report** how many rules apply, how many do not, the screens, and the questions settled and
-   open. The step is done when every rule is placed and every question is settled.
+   open. The step is done when every rule is placed and every question is settled. In a console
+   run, name each of the idea's own rules in `akka_run_context`'s `experience.rules`
+   (`IXP-<part>-<n>`) that the tool's `standard` does not hold as not yet placed: a placement of
+   a rule the standard does not hold is skipped by the CLI, so do not write one.
 
 ## mock
 
@@ -835,10 +846,10 @@ Then carry on or stop. In a console run, skip this step: the console moves the i
 - [ ] `concepts`: every concept is defined once, in its topic; a promoted concept has one `- see: <CODE>/C-<CODE>-<n> | shared` line in `discovery/concepts.md` and was promoted on the person's yes; every concept name defined differently by two topics has a conflict item in each topic's `understanding.md`.
 - [ ] `confirm`: items were presented one at a time, each showing the three default parts in plain language, readable on its own, with the example and the consequence behind "More"; every item is one `[U-<CODE>-<n>]` line with impact, covers, response and version, and its versions, comments and answer lines as indented thread lines; a response given after a comment without a new version has an `answer` line; every response, reason, comment, name and date came from the person; agreed and amended findings are `confirmed` with `understanding.md U-<CODE>-<n>` in their evidence.
 - [ ] `experience`: `akka_sdd_experience` was called with the topic; `experience.yaml` lists the idea's screens as `new` or `changed`, places every rule of the standard once (those `notPlaced` included), with `why` for each that does not apply and only listed screens named, and has an `XQ-<n>` question with the nearest rule and a recommendation for each case the standard leaves open; every answer, name and date came from the owner, and in a console run an open question closed the run `waiting`.
-- [ ] `experience` with `akka_run_context`'s `experience.derive` set: the study read only `at`, at most `limit` screens inside it (the named `screens` when given), studied only what `study` names, asked for and stored no credential, skipped screens behind a sign-in, kept no copy of the app's images, logos, fonts or text, and proposed its rules in the report without writing `.akka/experience.yaml` or approving any.
+- [ ] `experience` with `akka_run_context`'s `experience.derive` set: the study read only `at`, at most `limit` screens inside it (the named `screens` when given), studied only what `study` names, asked for and stored no credential, skipped screens behind a sign-in, kept no copy of the app's images, logos, fonts or text, ran once per idea, and proposed its rules in `experience-study.md` and the report without writing `.akka/experience.yaml` or approving any.
 - [ ] `mock`: no mock was made while `experience.yaml` was missing or held a question not settled, with a CLI that has `akka_sdd_experience`.
 - [ ] `mock`: every entry is one `[M-<CODE>-<n>]` line; every approval or change request came from the reviewer and is in Review History.
-- [ ] In a console run, each mock in `sentBackMocks` was made again from its comment and the version sent back, and its next version proposed with `akka_idea_mock_propose` before the step ran, or its refusal printed.
+- [ ] In a console run, each mock in `sentBackMocks` was made again from its comment and the version sent back, and its next version proposed with `akka_idea_mock_propose` before the step ran, or its refusal printed; none was remade while `experience.yaml` held a question not settled.
 - [ ] `--prework`: the pack has how to use, the request list first, the strongest-model note, Prompt 0, numbered prompts each naming its output file, the kickoff brief last, and a specification seed, with no customer, product or person named.
 - [ ] `research`, `landscape`, `scan`, `concepts` and `system` split their work into threads; where the harness could start sub-agents, two or more independent threads ran together, at most eight at a time, in sub-agents numbered `agent-<n>` whose prompts began `[akka-agent: agent-<n>]`, and otherwise the threads ran one after another and the report said so; probes ran in this session; sub-agents ran no command, asked the person nothing and wrote only snapshots; this session numbered and merged their results, marked each material, recorded conflicts between threads as understanding items, and the report named each thread and its agent.
 - [ ] The report gave the files written, the findings added by status, and one recommended next step.
