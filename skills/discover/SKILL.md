@@ -21,7 +21,7 @@ marked **Idea record**, and open no run.
 
 **Idea record: a console run.** Call the `akka_run_context` MCP tool first when
 it is available: it answers `{ console, idea, station, run, spec, topic,
-questions, sentBack }`, and `console: true` means the console started this command. Only
+questions, sentBack, sentBackMocks }`, and `console: true` means the console started this command. Only
 without that tool, the console started it when `AKKA_RUN_ID` is set in its
 environment, or when the command has no shell to run the akka CLI in. The
 console has already opened the run and enforced the rules for it, so in a
@@ -72,6 +72,29 @@ from `from`, and `reason` says why. Work on that reason first: read it as the
 instruction for this run from `by`, change this station's outputs where the
 reason points, and keep what it does not touch. `sentBack` is `null` when no
 send-back opened this station's visit.
+
+**Idea record: sent-back mocks.** In a console run, `akka_run_context` answers
+`sentBackMocks` (`[{ screen, version, comment, file }]`): each of the idea's
+mocks that a person sent back, the version sent back, their comment, and that
+version's file in the idea's record (empty when that version removed the
+screen). Before the step its arguments name, make each one again:
+
+1. Read the file and the comment. Write the next version as one self-contained
+   HTML file, `discovery/<topic>/mocks/<screen>-v<n>.html` with `<n>` the
+   version sent back plus one, changed where the comment points and kept as it
+   was everywhere else.
+2. Propose it with the `akka_idea_mock_propose` MCP tool: `run` set to the run
+   `akka_run_context` answered, `screen` to the mock's screen, `file` to the new
+   file from the project root, and `change` to `changes` when the project's
+   `.akka/screens/` holds the screen, or `new` when it does not. When the
+   version sent back removed the screen and the comment still asks for its
+   removal, propose `change: removes` with no file. Leave `title` and `used_by`
+   out, so the next version keeps the previous version's names.
+3. A refusal is printed, and that mock stays waiting; go on with the others.
+
+The new files are among the run's outputs. A laptop run gets no `sentBackMocks`;
+there a person proposes a remade mock with `akka specify idea mock propose
+<idea> <screen> --change <change> --file <file>`.
 
 **Idea record: discover in a console run.** The topic is `akka_run_context`'s
 `topic`. For a topic the console created from an idea, the goal question closes
@@ -721,6 +744,7 @@ Then carry on or stop. In a console run, skip this step: the console moves the i
 - [ ] `concepts`: every concept is defined once, in its topic; a promoted concept has one `- see: <CODE>/C-<CODE>-<n> | shared` line in `discovery/concepts.md` and was promoted on the person's yes; every concept name defined differently by two topics has a conflict item in each topic's `understanding.md`.
 - [ ] `confirm`: items were presented one at a time, each showing the three default parts in plain language, readable on its own, with the example and the consequence behind "More"; every item is one `[U-<CODE>-<n>]` line with impact, covers, response and version, and its versions, comments and answer lines as indented thread lines; a response given after a comment without a new version has an `answer` line; every response, reason, comment, name and date came from the person; agreed and amended findings are `confirmed` with `understanding.md U-<CODE>-<n>` in their evidence.
 - [ ] `mock`: every entry is one `[M-<CODE>-<n>]` line; every approval or change request came from the reviewer and is in Review History.
+- [ ] In a console run, each mock in `sentBackMocks` was made again from its comment and the version sent back, and its next version proposed with `akka_idea_mock_propose` before the step ran, or its refusal printed.
 - [ ] `--prework`: the pack has how to use, the request list first, the strongest-model note, Prompt 0, numbered prompts each naming its output file, the kickoff brief last, and a specification seed, with no customer, product or person named.
 - [ ] `research`, `landscape`, `scan`, `concepts` and `system` split their work into threads; where the harness could start sub-agents, two or more independent threads ran together, at most eight at a time, in sub-agents numbered `agent-<n>` whose prompts began `[akka-agent: agent-<n>]`, and otherwise the threads ran one after another and the report said so; probes ran in this session; sub-agents ran no command, asked the person nothing and wrote only snapshots; this session numbered and merged their results, marked each material, recorded conflicts between threads as understanding items, and the report named each thread and its agent.
 - [ ] The report gave the files written, the findings added by status, and one recommended next step.
