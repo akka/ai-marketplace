@@ -201,15 +201,20 @@ A `NOT_READY` verdict says what is blocking and what to do about it:
    checklist"* for the manifest.
 
 4. **Idea record: the agent's sign-off.** In a console run whose decisions are
-   the agent's (see *Idea record: decisions the agent makes*), when the verdict
-   is `READY_TO_SHIP`, give the sign-off a person would give: for each exit
-   condition in the manifest that a person signs off and that is not signed off
-   yet, call `akka_run_decide` with `decision: signoff`, `subject` the
-   condition's id, and `reason` saying in one line why it holds, before the
-   close. A condition a person declined is never signed off; a refusal leaves
-   that condition with a person, and the command goes on. A `NOT_READY` verdict
-   signs off nothing: it waits on the person, and the run closes as usual.
-   Strikes and waivers stay with the person whatever the verdict.
+   the agent's (see *Idea record: decisions the agent makes*), the agent gives
+   the sign-offs a person would give only when they are all that holds the
+   verdict: the verdict is `NOT_READY`, every condition waiting on it is `open`
+   with reason `needs-user-action` for a person's sign-off, and every other
+   applicable condition is met (none failed, none not run, none stale, none
+   blocked outside the project). Then, for each condition waiting on a sign-off,
+   call `akka_run_decide` with `decision: signoff`, `subject` the condition's
+   id, and `reason` saying in one line why it holds. A condition a person
+   declined is never signed off. A refusal leaves that condition with a person,
+   and the command goes on with the others. After the sign-offs, call
+   `akka_ec_conform` once more and report the verdict it returns, as steps 2
+   and 3 do. When anything else holds the verdict, sign off nothing: the verdict
+   waits on the person, and the run closes as usual. Strikes and waivers stay
+   with the person whatever the verdict.
 
 5. **Close the run**. If a run was opened, call the `akka_run_close` MCP tool
    with `run` set to its id, `outcome: ok`, and no outputs. The CLI writes the manifest beside
@@ -241,15 +246,16 @@ A `NOT_READY` verdict says what is blocking and what to do about it:
 - Never resolve a condition to get a better verdict. Sign-off, strike, and
   waive are the user's decisions to record, not steps to reach `READY_TO_SHIP`.
   The one exception is step 4: in a console run whose decisions are the agent's,
-  a `READY_TO_SHIP` verdict is followed by the agent's sign-off through
-  `akka_run_decide`.
+  the agent signs off through `akka_run_decide` when pending sign-offs are all
+  that holds the verdict.
 - `blocked-outside-project` is not the user's failure. Report it as a missing
   tool or policy change and name what is missing.
 
 ## Done When
 
-- [ ] `akka_ec_conform` was called once for the project directory and its
-      verdict was reported as returned.
+- [ ] `akka_ec_conform` was called once for the project directory, and once
+      more only after the agent's sign-offs in step 4, and its verdict was
+      reported as returned.
 - [ ] The plain `akka_ec_summary` was shown to the user verbatim (never
       internal ids or machinery words).
 - [ ] For `NOT_READY`, every blocking condition was surfaced with its
@@ -259,8 +265,9 @@ A `NOT_READY` verdict says what is blocking and what to do about it:
       the ordinary open items.
 - [ ] No condition was signed off, struck, or waived in the course of running
       this command, except the agent's sign-offs through `akka_run_decide` in
-      step 4, given only on a `READY_TO_SHIP` verdict in a console run whose
-      decisions are the agent's.
+      step 4, given only in a console run whose decisions are the agent's and
+      only when pending sign-offs were all that held the verdict, with no
+      condition a person declined signed off and the verdict read again after.
 - [ ] The run was opened with `akka_run_start` after the mode check, against the idea found from its feature, and closed with `akka_run_close`, or the CLI was reported as
       predating the idea record.
 - [ ] The command stopped and named the ship command; Ship is never started
