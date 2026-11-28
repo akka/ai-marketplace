@@ -32,7 +32,7 @@ marked **Idea record**, and open no run.
 
 **Idea record: a console run.** Call the `akka_run_context` MCP tool first when
 it is available: it answers `{ console, idea, station, run, spec, topic,
-questions, sentBack, sentBackMocks }`, and `console: true` means the console started this command. Only
+questions, sentBack, sentBackMocks, experience }`, and `console: true` means the console started this command. Only
 without that tool, the console started it when `AKKA_RUN_ID` is set in its
 environment, or when the command has no shell to run the akka CLI in. The
 console has already opened the run and enforced the rules for it, so in a
@@ -688,6 +688,31 @@ standard does not decide, the idea's owner does.
 
 **Writes**: `discovery/<topic>/experience.yaml`.
 
+In a console run, `akka_run_context` answers `experience`, the choice the idea started with:
+`{screens, rules, derive}`, or null when it made none. With `screens: none` the idea has no
+screens: write nothing, say so in the report, and skip this step; the mock step is not held back
+by it.
+
+**Study the app the idea derives its standard from.** When `experience.derive` is set
+(`{source, at, limit, screens, study}`), study that app before step 1, within these bounds:
+
+- Read only the named source, `at`: a website (`source: website`), a system running on this
+  machine (`running`), or the folder of a system's source (`folder`). Read nothing else for the
+  study, follow no link that leads outside `at`, and search nothing.
+- Read at most `limit` screens, each inside `at`: the paths in `screens` when it names any,
+  otherwise screens the study chooses.
+- Study only what `study` names: `tokens`, `components`, `wording`, `accessibility` or
+  `patterns`.
+- Never ask for, use or store a credential. A screen behind a sign-in is not studied; the report
+  names each one skipped.
+- Keep no copy of the app's images, logos, fonts or text: take no snapshot of it, whatever
+  *Snapshots* says of other links, and copy nothing of it into the topic.
+- Propose rules from what the study found, each with its part (`design-system`, `brand`,
+  `accessibility`, `writing` or `patterns`), the rule as one sentence, its group of screens when
+  it holds for only some, and the studied screens that show it. The proposals go in the report.
+  Do not write them to `.akka/experience.yaml` or to `experience.yaml`, and approve none of them:
+  the person approves what to keep.
+
 1. **Read the standard and the placement.** Call the `akka_sdd_experience` MCP tool with `topic`
    set to the topic's folder name (in a console run, `akka_run_context`'s `topic`). It answers
    `{standard, idea}`: the merged rules of the company and the project, and the topic's placement,
@@ -810,6 +835,7 @@ Then carry on or stop. In a console run, skip this step: the console moves the i
 - [ ] `concepts`: every concept is defined once, in its topic; a promoted concept has one `- see: <CODE>/C-<CODE>-<n> | shared` line in `discovery/concepts.md` and was promoted on the person's yes; every concept name defined differently by two topics has a conflict item in each topic's `understanding.md`.
 - [ ] `confirm`: items were presented one at a time, each showing the three default parts in plain language, readable on its own, with the example and the consequence behind "More"; every item is one `[U-<CODE>-<n>]` line with impact, covers, response and version, and its versions, comments and answer lines as indented thread lines; a response given after a comment without a new version has an `answer` line; every response, reason, comment, name and date came from the person; agreed and amended findings are `confirmed` with `understanding.md U-<CODE>-<n>` in their evidence.
 - [ ] `experience`: `akka_sdd_experience` was called with the topic; `experience.yaml` lists the idea's screens as `new` or `changed`, places every rule of the standard once (those `notPlaced` included), with `why` for each that does not apply and only listed screens named, and has an `XQ-<n>` question with the nearest rule and a recommendation for each case the standard leaves open; every answer, name and date came from the owner, and in a console run an open question closed the run `waiting`.
+- [ ] `experience` with `akka_run_context`'s `experience.derive` set: the study read only `at`, at most `limit` screens inside it (the named `screens` when given), studied only what `study` names, asked for and stored no credential, skipped screens behind a sign-in, kept no copy of the app's images, logos, fonts or text, and proposed its rules in the report without writing `.akka/experience.yaml` or approving any.
 - [ ] `mock`: no mock was made while `experience.yaml` was missing or held a question not settled, with a CLI that has `akka_sdd_experience`.
 - [ ] `mock`: every entry is one `[M-<CODE>-<n>]` line; every approval or change request came from the reviewer and is in Review History.
 - [ ] In a console run, each mock in `sentBackMocks` was made again from its comment and the version sent back, and its next version proposed with `akka_idea_mock_propose` before the step ran, or its refusal printed.
