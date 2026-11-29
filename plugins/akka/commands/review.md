@@ -28,8 +28,8 @@ such a CLI, say so once and carry this command out as before: skip every step
 marked **Idea record**, and open no run.
 
 **Idea record: a console run.** Call the `akka_run_context` MCP tool first when
-it is available: it answers `{ console, idea, station, run, spec, topic,
-questions, sentBack }`, and `console: true` means the console started this command. Only
+it is available: it answers `{ console, idea, station, run, visit, spec,
+topic, questions, sentBack }`, and `console: true` means the console started this command. Only
 without that tool, the console started it when `AKKA_RUN_ID` is set in its
 environment, or when the command has no shell to run the akka CLI in. The
 console has already opened the run and enforced the rules for it, so in a
@@ -43,8 +43,9 @@ one; skip every step that finds, adopts, starts or links an idea, and never ask
 a person a question: wherever this command would ask one, it closes the run with
 `outcome: waiting` and `question` set to the question (`--outcome waiting
 --question "<question>"` on the CLI); the owner answers in the console, and the
-re-run reads the answer from `akka_run_context`'s `questions` (`{station, run,
-question, answer}`) and does not ask it again; run the mode check with `--idea`
+re-run reads the answer from `akka_run_context`'s `questions` (`{station, visit,
+run, question, options, answer, option}`, `option` being the key of the option
+a person chose) and does not ask it again; run the mode check with `--idea`
 set to the `idea` `akka_run_context` answered, and skip it when it cannot run
 here or no idea is known; open the run by calling `akka_run_start` with
 `command` and `args` only, no `idea` and no `station`, and the CLI joins the
@@ -218,16 +219,27 @@ close, print its message; the report stands.
   on one line: "Review found work still to do: <open items>. Send the idea back
   to Implement with these open items, or go on to Conform?"
   - When the idea's decisions are the agent's (see **Idea record: decisions the
-    agent makes**), the agent answers it. Call `akka_run_decide` with `decision:
+    agent makes**), the agent answers it, unless an earlier Review of this idea
+    sent it back and an open item that send-back named is still open. An
+    earlier Review's send-back is an entry of `agentDecisions` whose `station`
+    is `review`, `decision` is `send-back` and `reversed` is not set, its open
+    items in `reason`, or an
+    entry of `questions` from another `visit` at station `review` whose chosen
+    `option` is `rework`, its open items in that option's `reason`. Then the
+    agent does not send it back again: it leaves the question to the idea's
+    owner and closes as the next item says, with the question naming the
+    repeated items: "Review sent this idea back for <repeated items>, and they
+    are still open: <open items>. Send the idea back to Implement with these
+    open items, or go on to Conform?" Otherwise, call `akka_run_decide` with `decision:
     answer`, `subject` the question, `text` either "Send back to Implement" or
     "Go on to Conform", and `reason` why in one line. To send it back, also call
     `akka_run_decide` with `decision: send-back`, `subject: implement`, and
     `reason` the open items on one line: Implement re-runs as `/akka:converge`
-    and reads them as its `sentBack` reason. Then close `ok`. The record applies
-    the send-back when the run ends ok, and the close answers `sendBack` (`{to,
-    applied, reason}`); when `applied` is false, print its `reason`. When either
-    decision is refused, that decision is a person's: close as the next item
-    says.
+    and reads them as its `sentBack` reason. Then close `ok`: the record applies
+    the send-back when the run ends ok. When either decision is refused, that
+    decision is a person's: close as the next item says. The run's close does
+    not answer whether the send-back was applied: the console ends the run, and
+    the record applies the send-back then.
   - Otherwise, in a console run, close `waiting` with `question` set to the
     question and `options` set to its two answers:
     `{key: "rework", text: "Send back to Implement", effect: "send-back", to:
@@ -237,19 +249,23 @@ close, print its message; the report stands.
     in the console, and the choice is applied at once: the send-back is the
     owner's, with the open items as its reason, and go-on makes Review done so
     the idea goes on to Conform. Review does not run again for that question.
+    When the close with `options` errors, close `waiting` with the question
+    alone, so the run is not left open, and print the error.
   - On a laptop run, ask the person the question. "Go on to Conform" closes `ok`.
     "Send back to Implement" closes `stopped` with `error` "Sent back to
     Implement: <open items>"; then run `akka specify idea send-back <idea>
     implement --reason "<open items>"`, where `<idea>` is the `idea` the run
     start returned, and stop, naming `/akka:converge` as the next command. Where
-    the shell refuses that command, name it instead of running it.
+    the shell refuses that command, name it instead of running it. On a CLI
+    without `akka specify idea send-back`, name Send back on the idea's page in
+    the console instead.
 
 In a console run, read only the entries of `akka_run_context`'s `questions`
 whose `visit` is the context's `visit`: an entry from another visit is about
 work that has since changed. An option chosen in this visit has been applied:
 do not ask its question again.
 
-After the close, run `git status --porcelain -- .akka/record/` and end the final message with one line naming the files it lists, such as "Record files to commit with your work: .akka/record/<id>/…". This command does not commit the record. When git is not available, the line says the record is in `.akka/record/<id>/`.
+After the close, read git's status of `.akka/record/`: in a console run, which has no shell, call the `akka_git_status` MCP tool and take the files it lists under `.akka/record/`; otherwise run `git status --porcelain -- .akka/record/`. End the final message with one line naming those files, such as "Record files to commit with your work: .akka/record/<id>/…". This command does not commit the record. When git is not available, the line says the record is in `.akka/record/<id>/`.
 
 ### Step 9: Carry on or stop
 
