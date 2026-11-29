@@ -130,7 +130,8 @@ bypass.
 3. **Invoke the CLI.** Run `akka specify ship <target>` in the project directory
    (via the shell). This is a dry run: it lists the ship steps and runs none. Capture the output.
    On a laptop run with a run opened, a `release` passes `--idea <id>`, the idea given to the run
-   start, here and with `--execute`, so the release reads only that idea's spec. Never pass
+   start, here and with `--execute`, so the release reads only that idea's spec, but only when
+   the output of `akka specify ship --help` lists `--idea`; a CLI without it reads every spec. Never pass
    `--idea` for `review` or in a console run: the CLI refuses it there, and a console run's
    release is for its run's idea. The CLI:
    - Runs the author-time auditors first; in Enforced mode stops there if any
@@ -145,7 +146,7 @@ bypass.
    - Writes a conformance receipt recording which target was shipped, what was
      verified, and any conditions that remained `open` with their reasons.
 
-   **Confirm before the steps run.** When the CLI listed ship steps, show the person the listing and ask whether to run them. Only after a yes, run `akka specify ship <target> --execute`: it runs the steps in order and records the shipped event. Without a yes, no step runs; close the run as step 5 says with `stopped`. In a console run there is no person to answer in the terminal: close the run `waiting` with `question` set to "Run the listed ship steps for <target>?" (`--outcome waiting --question "<question>"` on the CLI), and leave the answer to the console. The re-run reads the answer from `akka_run_context`'s `questions`: a yes runs `--execute`, and any other answer closes `stopped`.
+   **Confirm before the steps run.** When the CLI listed ship steps, show the person the listing and ask whether to run them. Only after a yes, run `akka specify ship <target> --execute`, with the same `--idea <id>` as the dry run when it passed one: it runs the steps in order and records the shipped event. Without a yes, no step runs; close the run as step 5 says with `stopped`. In a console run there is no person to answer in the terminal: close the run `waiting` with `question` set to "Run the listed ship steps for <target>?" (`--outcome waiting --question "<question>"` on the CLI), and leave the answer to the console. The re-run reads the answer from `akka_run_context`'s `questions`: a yes runs `--execute`, and any other answer closes `stopped`.
 
 4. **Report plainly.** Present the CLI output. Do not restate internal condition
    ids, check keys, or the words "auditor" / "coverage gate" / "adequacy review".
@@ -189,7 +190,8 @@ bypass.
   step 1 says.
 - `akka specify ship` runs the auditors; this command never calls `akka_ec_conform`,
   which a console run of Ship is not granted. To say more about a condition
-  than the CLI output does, call `akka_ec_summary`, or `akka_ec_status` for the
+  than the CLI output does, call `akka_ec_summary`, with `idea` set to the run's
+  idea on a laptop `release` that passed `--idea`, or `akka_ec_status` for the
   conditions' state without running an auditor.
 - Ship steps are org-specific. This command runs the auditors and, on pass,
   hands off to whatever steps the organization declared in its policy.
@@ -208,7 +210,7 @@ bypass.
 - [ ] The target was parsed from `$ARGUMENTS` and validated as `review` or
       `release`; missing or invalid targets were reported to the user without
       calling the CLI.
-- [ ] `akka specify ship <target>` was run with the validated target as a dry run, and `--execute` ran only after a yes from the person.
+- [ ] `akka specify ship <target>` was run with the validated target as a dry run, and `--execute` ran only after a yes from the person; on a laptop `release` with a run, both passed `--idea <id>` when `akka specify ship --help` lists it.
 - [ ] The plain outcome was shown to the user, and any blocking conditions
       were surfaced with their user-facing reasons (no internal ids, no
       machinery words).

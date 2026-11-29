@@ -176,7 +176,9 @@ A `NOT_READY` verdict says what is blocking and what to do about it:
 1. **Evaluate.** Call `akka_ec_conform` for the project directory, with `idea`
    set to the idea the run was opened for: the one passed to `akka_run_start`,
    or in a console run the `idea` `akka_run_context` answered. Where the tool
-   is not available, run `akka specify conform --idea <id>`. For an idea, the
+   is not available, run `akka specify conform`, adding `--idea <id>` only when
+   the output of `akka specify conform --help` lists `--idea`; a CLI without it
+   reads every spec. For an idea, the
    discovery conditions on a spec read only the idea's spec, and the results
    are recorded for that idea, which its run's close reads. Without a run,
    pass no idea. This runs
