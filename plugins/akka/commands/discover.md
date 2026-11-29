@@ -103,7 +103,12 @@ settles it. Otherwise, before the step its arguments name, make each one again:
    `.akka/screens/` holds the screen, or `new` when it does not. When the
    version sent back removed the screen and the comment still asks for its
    removal, propose `change: removes` with no file. Leave `title` and `used_by`
-   out, so the next version keeps the previous version's names.
+   out, so the next version keeps the previous version's names. Set `agent` to
+   the id of the agent making the mock, so it is recorded as that agent's: a
+   sub-agent's is the `agent-<n>` its prompt's `[akka-agent: agent-<n>]` line
+   names, and this session is `agent-1`, as **Run the threads** numbers it.
+   Where the id is not known, leave `agent` out, and the record names the
+   agent without a number.
 3. A refusal is printed, and that mock stays waiting; go on with the others.
 
 The new files are among the run's outputs. A laptop run gets no `sentBackMocks`;
