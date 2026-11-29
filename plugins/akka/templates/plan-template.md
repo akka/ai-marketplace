@@ -139,14 +139,17 @@ name their phase with a `[Ph<n>]` tag.*
 
 ## Review Gates *(required, or none)*
 
-Mocks a person accepts before a phase starts. Each Artifact is the id of a screen
-in the idea's mocks (`akka specify idea mock list <idea>`), and the gate opens when
-a person accepts that mock in the console or with
-`akka specify idea mock accept <idea> <screen>`.
+What a named person approves before a phase starts: a screen mock, a data model,
+a storyboard or a cutover plan. `/akka:plan` declares each row in the idea's record,
+and the approver approves it in the console or with
+`akka specify idea gate approve <idea> <gate>`. A mock gate's Artifact is the
+screen's id, and it opens when a person accepts the idea's mock of that screen; any
+other gate's Artifact is the file reviewed, from the project's root.
 
-| Gate | Before phase | What is reviewed | Artifact | Approver |
-|------|--------------|------------------|----------|----------|
-| G-1 | Phase 2 | [the checkout screen] | [checkout] | [role] |
+| Gate | Before phase | What is reviewed | Artifact | Approver | Kind |
+|------|--------------|------------------|----------|----------|------|
+| G-1 | Phase 2 | [the checkout screen] | [checkout] | [role] | mock |
+| G-2 | Phase 3 | [the data model] | [specs/<feature>/data-model.md] | [role] | data-model |
 
 ## Baseline *(required for a modernization, otherwise required or none)*
 
