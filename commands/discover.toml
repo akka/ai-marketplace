@@ -746,9 +746,13 @@ by it.
    that has no answer, one at a time, with its recommendation, and write their answer under it as
    `answer`, `by` (their name or role) and `date` (`YYYY-MM-DD`). In a console run, whoever makes
    the idea's decisions, the owner settles them in the console: while a question has no answer,
-   close the run `waiting` with the first one as its question (its id, the question and the
-   recommendation) and `experience_question` set to its id (`XQ-<n>`); the other open questions
-   stay in `experience.yaml`. The owner's answer on the station's wait settles that question in
+   close the run `waiting` with the first one as its question and `experience_question` set to
+   its id (`XQ-<n>`). The question holds its id, its `question` text copied verbatim from
+   `experience.yaml`, and the recommendation: "XQ-<n>: <its question text> Recommended: <the
+   recommendation>". The CLI refuses the id unless it is an open question of the idea's topic
+   and the question holds that text whole, and a refused close leaves the run open: then close
+   `waiting` again with the question alone, no id. The other open questions stay in
+   `experience.yaml`. The owner's answer on the station's wait settles that question in
    `experience.yaml`, and settling it on Discover › Experience answers the wait. On the CLI form,
    add `--experience-question XQ-<n>` only when the output of `akka specify run close --help`
    lists `--experience-question`; a CLI without it takes the question alone. The re-run reads
