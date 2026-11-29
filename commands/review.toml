@@ -219,28 +219,25 @@ close, print its message; the report stands.
     decision is refused, that decision is a person's: close as the next item
     says.
   - Otherwise, in a console run, close `waiting` with `question` set to the
-    question (`--outcome waiting --question "<question>"` on the CLI). The owner
-    answers it in the console, and the re-run acts on the answer as **A Review
-    question answered** below says.
+    question and `options` set to its two answers:
+    `{key: "rework", text: "Send back to Implement", effect: "send-back", to:
+    "implement", reason: "<the open items>"}` and `{key: "conform", text: "Go on
+    to Conform", effect: "go-on"}` (on the CLI, `--outcome waiting --question
+    "<question>"` with one `--option '<json>'` for each). The owner chooses one
+    in the console, and the choice is applied at once: the send-back is the
+    owner's, with the open items as its reason, and go-on makes Review done so
+    the idea goes on to Conform. Review does not run again for that question.
   - On a laptop run, ask the person the question. "Go on to Conform" closes `ok`.
     "Send back to Implement" closes `stopped` with `error` "Sent back to
-    Implement: <open items>"; stop and name `/akka:converge`, run with the open
-    items, as the next command.
+    Implement: <open items>"; then run `akka specify idea send-back <idea>
+    implement --reason "<open items>"`, where `<idea>` is the `idea` the run
+    start returned, and stop, naming `/akka:converge` as the next command. Where
+    the shell refuses that command, name it instead of running it.
 
-**A Review question answered.** In a console run, before step 1, read the last
-entry of `akka_run_context`'s `questions` whose `station` is `review` and whose
-question is the one above. When it has an `answer`, check each open item the
-question names against the code, the spec and `tasks.md` as they are now. When
-any of them is resolved, the answer is about work that has since changed:
-review as usual, and ask afresh at the close. When all of them still stand, act
-on the answer without reviewing again, and report the open items and the answer:
-- "Go on to Conform": close `ok`.
-- "Send back to Implement": a station run sends the idea back only by the
-  agent's decision, and these decisions are a person's. Close `stopped` with
-  `error` "The owner chose to send the idea back to Implement with: <open
-  items>. Send it back from the idea's page." The idea stays at Review until it
-  is sent back.
-- An answer that chooses neither: close `waiting` with the question again.
+In a console run, read only the entries of `akka_run_context`'s `questions`
+whose `visit` is the context's `visit`: an entry from another visit is about
+work that has since changed. An option chosen in this visit has been applied:
+do not ask its question again.
 
 After the close, run `git status --porcelain -- .akka/record/` and end the final message with one line naming the files it lists, such as "Record files to commit with your work: .akka/record/<id>/…". This command does not commit the record. When git is not available, the line says the record is in `.akka/record/<id>/`.
 
@@ -394,6 +391,6 @@ is used.
 - [ ] The final report explicitly states the review mode, an overall assessment (`approved` / `approved with issues` / `needs rework`), per-section pass rates, spec-alignment summary (feature review only), and recommendations.
 - [ ] Good patterns observed were acknowledged, not only problems.
 - [ ] The run was opened at the `review` station with `akka_run_start` before any other step and closed with `akka_run_close` at the end, or the CLI was reported as predating the idea record.
-- [ ] A run whose review concluded `needs rework` did not close `ok` until its question (send back to Implement, or go on to Conform) was answered: by the agent with `akka_run_decide` when the idea's decisions are the agent's, otherwise by a person; a console re-run acted on an answer whose open items still stand and asked afresh when any was resolved.
+- [ ] A run whose review concluded `needs rework` did not close `ok` until its question (send back to Implement, or go on to Conform) was answered: by the agent with `akka_run_decide` when the idea's decisions are the agent's, otherwise by a person; in a console run the question closed `waiting` with its send-back and go-on options, the send-back's reason being the open items.
 - [ ] With a run, the command carried on into `next.command` only when `akka specify idea next` answered `go: true`; otherwise it stopped, printed the reason and named the next command.
 """
