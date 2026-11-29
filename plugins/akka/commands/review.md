@@ -223,7 +223,9 @@ close, print its message; the report stands.
     sent it back and an open item that send-back named is still open. An
     earlier Review's send-back is an entry of `agentDecisions` whose `station`
     is `review`, `decision` is `send-back` and `reversed` is not set, its open
-    items in `reason`, or an
+    items in `reason`, counted only when its `applied` is true and its `visit`
+    is not the context's `visit` (where an entry has neither field, as on an
+    older CLI, it counts without them), or an
     entry of `questions` from another `visit` at station `review` whose chosen
     `option` is `rework`, its open items in that option's `reason`. Then the
     agent does not send it back again: it leaves the question to the idea's
@@ -250,7 +252,12 @@ close, print its message; the report stands.
     owner's, with the open items as its reason, and go-on makes Review done so
     the idea goes on to Conform. Review does not run again for that question.
     When the close with `options` errors, close `waiting` with the question
-    alone, so the run is not left open, and print the error.
+    alone, so the run is not left open, and print the error. A re-run that
+    finds that question answered in words, with no `option`, does not act on
+    the words: it closes `waiting` again with the question and options, and
+    when those are refused again, with the question alone, adding that the
+    owner answers it with the console's option buttons, which need an akka
+    CLI that takes them.
   - On a laptop run, ask the person the question. "Go on to Conform" closes `ok`.
     "Send back to Implement" closes `stopped` with `error` "Sent back to
     Implement: <open items>"; then run `akka specify idea send-back <idea>
