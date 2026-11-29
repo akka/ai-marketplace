@@ -173,7 +173,13 @@ A `NOT_READY` verdict says what is blocking and what to do about it:
 
 ## Outline
 
-1. **Evaluate.** Call `akka_ec_conform` for the project directory. This runs
+1. **Evaluate.** Call `akka_ec_conform` for the project directory, with `idea`
+   set to the idea the run was opened for: the one passed to `akka_run_start`,
+   or in a console run the `idea` `akka_run_context` answered. Where the tool
+   is not available, run `akka specify conform --idea <id>`. For an idea, the
+   discovery conditions on a spec read only the idea's spec, and the results
+   are recorded for that idea, which its run's close reads. Without a run,
+   pass no idea. This runs
    the available auditors and returns the manifest plus the verdict. It is the
    full CLI pipeline — org floor, project strikes, waivers, sign-offs, and mode
    — so it agrees exactly with `akka specify conform`.
@@ -211,7 +217,7 @@ A `NOT_READY` verdict says what is blocking and what to do about it:
    id, and `reason` saying in one line why it holds. A condition a person
    declined is never signed off. A refusal leaves that condition with a person,
    and the command goes on with the others. After the sign-offs, call
-   `akka_ec_conform` once more and report the verdict it returns, as steps 2
+   `akka_ec_conform` once more, with the same `idea`, and report the verdict it returns, as steps 2
    and 3 do. When anything else holds the verdict, sign off nothing: the verdict
    waits on the person, and the run closes as usual. Strikes and waivers stay
    with the person whatever the verdict.
@@ -253,7 +259,7 @@ A `NOT_READY` verdict says what is blocking and what to do about it:
 
 ## Done When
 
-- [ ] `akka_ec_conform` was called once for the project directory, and once
+- [ ] `akka_ec_conform` was called once for the project directory, with `idea` set to the run's idea when a run was opened, and once
       more only after the agent's sign-offs in step 4, and its verdict was
       reported as returned.
 - [ ] The plain `akka_ec_summary` was shown to the user verbatim (never
