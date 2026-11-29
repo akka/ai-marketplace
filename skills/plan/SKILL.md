@@ -222,7 +222,7 @@ Phase 2 is required when the project has a `discovery/` folder. Without one, it 
    - Write the critical path, and which phases can run at the same time.
    - Only delivery phases use headings that begin with "Phase". The model plan and the exit conditions read every such heading in plan.md as a phase.
 
-2. **Review Gates** → for each phase that must not start until a person has seen something (screens, a storyboard, a data model, a cutover plan), add a gate row naming the artifact. In a project with a `discovery/` folder, if the spec header reads `**User Interface**: yes`, at least one gate reviews a mock before the first phase that builds the interface. The artifact is registered with `/akka:discover <topic> mock`; if it does not exist yet, say so in the report.
+2. **Review Gates** → for each phase that must not start until a person has accepted the mock of a screen, add a gate row whose Artifact is the screen's id in the idea's mocks (`akka specify idea mock list <idea>`). In a project with a `discovery/` folder, if the spec header reads `**User Interface**: yes`, at least one gate reviews a mock before the first phase that builds the interface. A person accepts the mock in the console or with `akka specify idea mock accept <idea> <screen>`; `/akka:implement` opens the gate on that acceptance alone. If the idea has no mock of the screen yet, say so in the report.
 
 3. **Baseline** → measured values of what is true today, one bullet per metric: `- <metric>: <value> | method: <how measured> | source: <finding or probe result>`.
    - Take values from discovery findings or `.akka/discovery/timing.json`. Never write a value nobody measured; put it under Metrics and Targets with how and before which phase it will be measured.

@@ -86,9 +86,13 @@ not ask whether to proceed: close the run with `outcome: waiting` and that
 question. Never merge to the default branch in a console run: skip the merge question and
 leave the branch, because the merge is a person's choice. This command works on the branch the project is on and never creates or switches a branch. Skip the docs refresh and say in one line that it is
 left for a laptop run: `/akka:docs` writes under `.akka/` and needs tools a
-console run lacks. When a delivery phase's gate mock is not approved in
-`mocks/index.md`, close the run `waiting`; the re-run checks `mocks/index.md`
-again, and a recorded answer is not the approval. Build and test with `mvn` in the shell (for example `mvn -q compile`, `mvn
+console run lacks. A console run cannot read whether a delivery phase's gate
+mock is accepted: `akka_run_context` gives an idea's mocks only to a Discover
+run (`sentBackMocks`), and the console guard refuses every `akka specify idea
+mock` command. Do not hold the phase or close the run `waiting` on its gate:
+start the phase, and name in the report each gate not checked. `akka specify
+ship release` refuses the idea until a person has accepted each of its mocks,
+and a recorded answer is never that acceptance. Build and test with `mvn` in the shell (for example `mvn -q compile`, `mvn
 test` and `mvn verify`), which a console run of this command may run: it refuses
 the `akka_maven_*` tools, so a task that names one runs as the matching `mvn`
 command.
@@ -263,7 +267,7 @@ the work's normal end.
    - **Follow TDD approach**: Execute test tasks before their corresponding implementation tasks
    - **File-based coordination**: Tasks affecting the same files must run sequentially
    - **Validation checkpoints**: Verify each group completion before proceeding
-   - **Delivery phases**: When tasks carry [Ph<n>] tags, run the phase's acceptance test from plan.md before starting tasks of a later phase. In a project with a `discovery/` folder, if a phase has a gate, check the topic's `discovery/<topic>/mocks/index.md`: the gate's artifact must read `approval: approved by ...`. If it does not, stop and ask the user to review it with `/akka:discover <topic> mock`
+   - **Delivery phases**: When tasks carry [Ph<n>] tags, run the phase's acceptance test from plan.md before starting tasks of a later phase. In a project with a `discovery/` folder, if a phase has a gate, read the idea's mocks with `akka specify idea mock list <idea> --json`: the gate opens only when the mock of the screen its Artifact names has `state: accepted`. A mock that is `waiting` (with `stale: true` when it was drawn against an older version of the screen) or `sent-back`, or a screen the idea has no mock of, keeps the gate shut: stop, and ask the person to accept the mock in the idea's Discover station in the console or with `akka specify idea mock accept <idea> <screen>`, or to send it back with `akka specify idea mock send-back <idea> <screen> --comment <what to change>`. Only that acceptance opens the gate: an approval in `discovery/<topic>/mocks/index.md` or an answer given in this session does not, and you never run `mock accept` or `mock send-back` yourself. With no idea (an À la carte run that recorded none), no mock can be accepted: stop at the gate, and say the idea is adopted first with `akka specify ideas adopt`. A console run follows "Idea record: implement in a console run" instead
 
 8. Implementation execution rules:
    - **Component fidelity**: Implement components as mapped in plan.md's Component Architecture table. If a task needs a component not in the table, consult the "Choosing a component type" section of `akka-context/sdk/components/index.html.md`, then record the addition (with the rejected alternative) in plan.md before coding

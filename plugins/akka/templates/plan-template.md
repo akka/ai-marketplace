@@ -139,12 +139,14 @@ name their phase with a `[Ph<n>]` tag.*
 
 ## Review Gates *(required, or none)*
 
-Artifacts a person approves before a phase starts. Each artifact is registered in
-`discovery/<topic>/mocks/index.md` with `/akka:discover <topic> mock`.
+Mocks a person accepts before a phase starts. Each Artifact is the id of a screen
+in the idea's mocks (`akka specify idea mock list <idea>`), and the gate opens when
+a person accepts that mock in the console or with
+`akka specify idea mock accept <idea> <screen>`.
 
 | Gate | Before phase | What is reviewed | Artifact | Approver |
 |------|--------------|------------------|----------|----------|
-| G-1 | Phase 2 | [screens of the checkout flow] | [M-1] | [role] |
+| G-1 | Phase 2 | [the checkout screen] | [checkout] | [role] |
 
 ## Baseline *(required for a modernization, otherwise required or none)*
 

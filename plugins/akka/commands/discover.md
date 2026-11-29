@@ -784,7 +784,7 @@ A mock entry is one list line in this exact form:
 - **With a file path** in the input: register it. If the file is outside `discovery/<topic>/mocks/`, ask whether to copy it there; the index records the path relative to `discovery/<topic>/mocks/`. Ask what it is meant to show and which user stories, requirements or findings it illustrates, if that is not clear from the file. Add an entry numbered after the highest `M-<CODE>-<n>`, with `version: 1` and `approval: pending`. A revised file of an existing entry updates that entry's `file`, raises its `version` and sets `approval: pending` again.
 - **Without a file path**: list the entries that are pending or have changes requested, and ask the person to review them. Tell them where each file is; do not open a browser unless they ask. For each, ask: **approve**, or **request changes**, with a reason.
 - **Record each review** only from the reviewer's own answer: set the entry's `approval` to `approved by <who> on <date>` or `changes-requested by <who> on <date>`, and add a Review History line `- M-<CODE>-<n> v<n>: <approved|changes-requested> by <who> on <date>: <reason>`. Never approve on someone's behalf.
-- Report which entries are approved, which wait for changes, and which plan gates they unblock.
+- Report which entries are approved and which wait for changes. An approval recorded here opens no plan gate: a gate opens when a person accepts the idea's mock of its screen, in the console or with `akka specify idea mock accept <idea> <screen>`.
 
 ## --prework: the pre-work prompt pack
 
