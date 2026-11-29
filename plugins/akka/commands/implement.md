@@ -29,7 +29,7 @@ marked **Idea record**, and open no run.
 
 **Idea record: a console run.** Call the `akka_run_context` MCP tool first when
 it is available: it answers `{ console, idea, station, run, spec, topic,
-questions, sentBack, tasks }`, and `console: true` means the console started this command. Only
+questions, sentBack, tasks, gates, gatesUnread }`, and `console: true` means the console started this command. Only
 without that tool, the console started it when `AKKA_RUN_ID` is set in its
 environment, or when the command has no shell to run the akka CLI in. The
 console has already opened the run and enforced the rules for it, so in a
@@ -64,7 +64,9 @@ person's. While they are the agent's, this command makes each decision it would
 otherwise leave to a person and records it with `akka_run_decide`, with
 `reason` saying why in one line. A question it would ask is not closed
 `waiting`: answer it with `decision: answer`, `subject` the question and `text`
-the answer, then go on with that answer. A refusal whose `refused` is
+the answer, then go on with that answer. A review gate is never such a
+decision: the questions step 7 closes `waiting` on for a gate are closed
+`waiting` whoever makes the decisions, and an answer never opens a gate. A refusal whose `refused` is
 `decisions-person` means the decisions are a person's from then on. Any other
 refusal (such as `person-only`, `decision-reversed` or `no-spec`) leaves only
 that one decision with a person, handled as this command handles a person's
@@ -263,7 +265,13 @@ the work's normal end.
    - **Follow TDD approach**: Execute test tasks before their corresponding implementation tasks
    - **File-based coordination**: Tasks affecting the same files must run sequentially
    - **Validation checkpoints**: Verify each group completion before proceeding
-   - **Delivery phases**: When tasks carry [Ph<n>] tags, run the phase's acceptance test from plan.md before starting tasks of a later phase. In a project with a `discovery/` folder, if a phase has a gate in plan.md's Review Gates, read the gate's state from the idea's record: in a console run from `akka_run_context`'s `gates` (`[{id, phase, kind, what, artifact, screen, approver, state, approved, reason}]`), in a terminal run from `akka specify idea gate list <idea> --json`. A phase starts only when every gate that holds it has `state: approved`; a `mock` gate is approved once a person accepts the idea's mock of its screen. A gate that is `waiting` or `damaged`, or gates that cannot be read (`gates` null, with `gatesUnread` saying why), hold the phase: start none of its tasks, close the run with `outcome: waiting` and `gate` set to the gate's id (`--outcome waiting --gate <id>` on the CLI), and report the gate, its approver and its `reason`. A Review Gates row the record does not list holds the phase too: close the run `waiting` with the question whether to run `/akka:plan` again, which declares it. In a terminal run, also tell the person that the approver approves the gate in the console or with `akka specify idea gate approve <idea> <gate>`, and that a mock gate's mock is accepted with `akka specify idea mock accept <idea> <screen>`. Only that approval opens a gate: an approval in `discovery/<topic>/mocks/index.md` or an answer given in this session does not, and this command never approves a gate or accepts a mock. With no idea (an À la carte run that recorded none), no gate can be approved: stop at the gate, and say the idea is adopted first with `akka specify ideas adopt` and its gates declared with `/akka:plan`
+   - **Delivery phases**: When tasks carry [Ph<n>] tags, run the phase's acceptance test from plan.md before starting tasks of a later phase.
+   - **Review gates**: whether or not the project has a `discovery/` folder, read the idea's review gates from its record: in a console run from `akka_run_context`'s `gates` (`[{id, phase, kind, what, artifact, screen, approver, state, approved, reason}]`), in a terminal run from `akka specify idea gate list <idea> --json`. A phase is held by every gate the record lists for it, whether or not plan.md still has its row, and by every row of plan.md's Review Gates for it. A phase starts only when every gate that holds it has `state: approved`; a `mock` gate is approved once a person accepts the idea's mock of its screen. When the record lists gates and the tasks carry no [Ph<n>] tags, start no task until every listed gate is approved. Holding a phase, start none of its tasks and close the run as follows, then report the gate, its approver and its `reason`:
+     - A gate that is `waiting` or `damaged`: `outcome: waiting` and `gate` set to its id (`--outcome waiting --gate <id>` on the CLI).
+     - Gates that cannot be read (`gates` null, with `gatesUnread` saying why, or absent, or `gate list` failing), which hold each phase a Review Gates row holds: `outcome: waiting` and a `question` that quotes `gatesUnread` or the error and asks the owner to repair the idea's gates, or, when the CLI serves no gates, to update the akka CLI; the CLI refuses a `gate` it cannot read.
+     - A Review Gates row the record does not list: `outcome: waiting` and a `question` asking for `/akka:plan` to run again, which declares it.
+     These two questions are not decisions: close `waiting` on them even when the idea's decisions are the agent's, and the phase stays held whatever answer is recorded. Only a declared gate's approval opens it.
+     In a terminal run, also tell the person that the approver approves the gate in the console or with `akka specify idea gate approve <idea> <gate>`, and that a mock gate's mock is accepted with `akka specify idea mock accept <idea> <screen>`. Only that approval opens a gate: an approval in `discovery/<topic>/mocks/index.md` or an answer given in this session does not, and this command never approves a gate or accepts a mock. With no idea (an À la carte run that recorded none) and Review Gates rows in plan.md, no gate can be approved: stop at the first gated phase, and say the idea is adopted first with `akka specify ideas adopt` and its gates declared with `/akka:plan`
 
 8. Implementation execution rules:
    - **Component fidelity**: Implement components as mapped in plan.md's Component Architecture table. If a task needs a component not in the table, consult the "Choosing a component type" section of `akka-context/sdk/components/index.html.md`, then record the addition (with the rejected alternative) in plan.md before coding
@@ -316,7 +324,8 @@ Note: This command assumes a complete task breakdown exists in tasks.md. If task
 - [ ] The checklists status table was displayed; if any checklist had incomplete items, the user explicitly approved proceeding.
 - [ ] Every applicable ignore file (`.gitignore`, `.dockerignore`, `.eslintignore`/eslint config, `.prettierignore`, `.npmignore`, `.terraformignore`, `.helmignore`) was created or verified with the correct patterns for the detected tech stack.
 - [ ] Tasks were executed group-by-group, respecting sequential dependencies and running `[P]` tasks in parallel where safe.
-- [ ] When tasks carry `[Ph<n>]` tags, each delivery phase's acceptance test passed before a later phase's tasks started, and, with a `discovery/` folder, its gate was approved.
+- [ ] When tasks carry `[Ph<n>]` tags, each delivery phase's acceptance test passed before a later phase's tasks started.
+- [ ] With or without a `discovery/` folder, no task of a phase that a gate in the idea's record or a Review Gates row holds started before that gate's `state` was `approved`, and no answer recorded in the run opened a gate.
 - [ ] Each sub-agent was numbered `agent-<n>` and its prompt began with `[akka-agent: agent-<n>]`; each task's `start` and `tick` events were recorded where the CLI supports them, or the command said once that task progress is not recorded.
 - [ ] Each sub-agent's model and effort came from the task's `[model: …]` tag, the plan's Model Plan, `.akka/models.md` or the harness default, in that order, with the 85% downgrade rule applied; the model used was reported per task.
 - [ ] Every completed task in `tasks.md` was marked `[X]`; any failed task halted execution (or, for `[P]` tasks, was reported while continuing successful siblings).
