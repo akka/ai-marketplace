@@ -190,7 +190,8 @@ A `NOT_READY` verdict says what is blocking and what to do about it:
    speculatively or in a loop; if the user only wants to see where things
    stand, `/akka:status` is the read-only view.
 
-2. **Report the plain outcome.** Call `akka_ec_summary` and present it to the
+2. **Report the plain outcome.** Call `akka_ec_summary`, with the same `idea`
+   as step 1, and present it to the
    user **verbatim**. It is the user-facing summary, and it contains no
    internal ids or machinery words by construction.
 

@@ -116,7 +116,11 @@ bypass.
    close step below is for the work's normal end.
 
 3. **Invoke the CLI.** Run `akka specify ship <target>` in the project directory
-   (via the shell). This is a dry run: it lists the ship steps and runs none. Capture the output. The CLI:
+   (via the shell). This is a dry run: it lists the ship steps and runs none. Capture the output.
+   On a laptop run with a run opened, a `release` passes `--idea <id>`, the idea given to the run
+   start, here and with `--execute`, so the release reads only that idea's spec. Never pass
+   `--idea` for `review` or in a console run: the CLI refuses it there, and a console run's
+   release is for its run's idea. The CLI:
    - Runs the author-time auditors first; in Enforced mode stops there if any
      of them blocks.
    - Otherwise runs the auditors for every remaining applicable exit condition
