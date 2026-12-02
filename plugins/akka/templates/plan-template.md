@@ -142,7 +142,8 @@ name their phase with a `[Ph<n>]` tag.*
 What a named person approves before a phase starts: a screen mock, a data model,
 a storyboard or a cutover plan. `/akka:plan` declares each row in the idea's record,
 and the approver approves it in the console or with
-`akka specify idea gate approve <idea> <gate>`. A mock gate's Artifact is the
+`akka specify idea gate approve <idea> <gate> --version <n>`, where `<n>` is the
+version the gate's wait names. A mock gate's Artifact is the
 screen's id, and it opens when a person accepts the idea's mock of that screen; any
 other gate's Artifact is the file reviewed, from the project's root.
 
