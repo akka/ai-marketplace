@@ -96,7 +96,7 @@ settles it. Otherwise, before the step its arguments name, make each one again:
 1. Read the file and the comment. Write the next version as one self-contained
    HTML file, `discovery/<topic>/mocks/<screen>-v<n>.html` with `<n>` the
    version sent back plus one, changed where the comment points and kept as it
-   was everywhere else.
+   was everywhere else. Mark it as **Idea record: what a mock marks** says.
 2. Propose it with the `akka_idea_mock_propose` MCP tool: `run` set to the run
    `akka_run_context` answered, `screen` to the mock's screen, `file` to the new
    file from the project root, and `change` to `changes` when the project's
@@ -110,6 +110,24 @@ settles it. Otherwise, before the step its arguments name, make each one again:
    Where the id is not known, leave `agent` out, and the record names the
    agent without a number.
 3. A refusal is printed, and that mock stays waiting; go on with the others.
+
+**Idea record: what a mock marks.** A reviewer sees what a version adds and why
+without comparing it with the one before by eye:
+
+- A mock that changes an existing screen (a version made from the version sent
+  back, or a mock of a screen the project's `.akka/screens/` holds) marks each
+  element it adds or changes with `data-new="<what it is and why>"`, the reason
+  taken from the comment or the `experience.yaml` rule that caused it, for
+  example `data-new="Total above the list: the comment asks to see it first"`.
+  The marks name only this version's changes: marks carried over from the
+  version sent back are dropped.
+- An element the change removes is named, with the reason, in a note at the top
+  of the mock. The note carries `data-new` as well.
+- A new screen is new throughout, so it labels its main parts instead: each
+  `data-new` says what the part is and why it is designed that way.
+- Nothing else about the file changes. It stays one self-contained HTML file and
+  carries no script for the marks; the console outlines the marked elements and
+  lists their labels.
 
 The new files are among the run's outputs, and each proposal is the mock step's output: a
 console run of `<topic> mock` that proposed a remade mock has done that step, whether or not it
@@ -805,7 +823,7 @@ A mock entry is one list line in this exact form:
 - **With a file path** in the input: register it. If the file is outside `discovery/<topic>/mocks/`, ask whether to copy it there; the index records the path relative to `discovery/<topic>/mocks/`. Ask what it is meant to show and which user stories, requirements or findings it illustrates, if that is not clear from the file. Add an entry numbered after the highest `M-<CODE>-<n>`, with `version: 1` and `approval: pending`. A revised file of an existing entry updates that entry's `file`, raises its `version` and sets `approval: pending` again.
 - **In a console run, without a file path**, the step's output is a mock version proposed with `akka_idea_mock_propose`, or `mocks/index.md` written or listed; a person reviews each proposed version in the console, so the run asks no one to review:
   - When the run remade sent-back mocks (*Idea record: sent-back mocks*), their proposals are the step's output, and the step does nothing more.
-  - When the topic has no `mocks/index.md` yet and `experience.yaml` names screens, the run makes each screen's mock. For each screen, write one self-contained HTML file, `discovery/<topic>/mocks/<screen>-v1.html`, with `<screen>` the screen's name in lower-case letters, digits and `-`, following the rules `experience.yaml` applies to that screen. List it in `mocks/index.md`, written from the `mock-index` template, as an entry with `kind: mock`, `version: 1` and `approval: pending`. Propose it with `akka_idea_mock_propose` as step 2 of *Idea record: sent-back mocks* says, with `title` set to the screen's name. A refusal is printed, and the run goes on with the other screens. The files written, `mocks/index.md` among them, are the run's outputs.
+  - When the topic has no `mocks/index.md` yet and `experience.yaml` names screens, the run makes each screen's mock. For each screen, write one self-contained HTML file, `discovery/<topic>/mocks/<screen>-v1.html`, with `<screen>` the screen's name in lower-case letters, digits and `-`, following the rules `experience.yaml` applies to that screen and marked as *Idea record: what a mock marks* says. List it in `mocks/index.md`, written from the `mock-index` template, as an entry with `kind: mock`, `version: 1` and `approval: pending`. Propose it with `akka_idea_mock_propose` as step 2 of *Idea record: sent-back mocks* says, with `title` set to the screen's name. A refusal is printed, and the run goes on with the other screens. The files written, `mocks/index.md` among them, are the run's outputs.
   - When there is nothing to mock (the topic's `experience.yaml` names no screen), say so in the report and write no `mocks/index.md`: an empty index would read as the step done with no mock.
   - Otherwise, list in the report the entries that are pending or have changes requested, with where each file is, and name `mocks/index.md` among the run's outputs.
 - **Without a file path**, outside a console run: list the entries that are pending or have changes requested, and ask the person to review them. Tell them where each file is; do not open a browser unless they ask. For each, ask: **approve**, or **request changes**, with a reason.
@@ -877,6 +895,7 @@ Then carry on or stop. In a console run, skip this step: the console moves the i
 - [ ] `mock`: every entry is one `[M-<CODE>-<n>]` line; every approval or change request came from the reviewer and is in Review History.
 - [ ] `mock` in a console run with no file path: a sent-back mock's proposal was the step's output; with no `mocks/index.md`, each screen in `experience.yaml` got a mock written under `discovery/<topic>/mocks/`, listed in `mocks/index.md` and proposed with `akka_idea_mock_propose`; with nothing to mock, the report said so and no index was written.
 - [ ] In a console run, each mock in `sentBackMocks` was made again from its comment and the version sent back, and its next version proposed with `akka_idea_mock_propose` before the step ran, or its refusal printed; none was remade while `experience.yaml` held a question not settled.
+- [ ] Each mock written marks what it adds or changes with `data-new` and the reason, names what it removes in a note at the top, or, for a new screen, labels its main parts; it carries no script for the marks.
 - [ ] `--prework`: the pack has how to use, the request list first, the strongest-model note, Prompt 0, numbered prompts each naming its output file, the kickoff brief last, and a specification seed, with no customer, product or person named.
 - [ ] `research`, `landscape`, `scan`, `concepts` and `system` split their work into threads; where the harness could start sub-agents, two or more independent threads ran together, at most eight at a time, in sub-agents numbered `agent-<n>` whose prompts began `[akka-agent: agent-<n>]`, and otherwise the threads ran one after another and the report said so; probes ran in this session; sub-agents ran no command, asked the person nothing and wrote only snapshots; this session numbered and merged their results, marked each material, recorded conflicts between threads as understanding items, and the report named each thread and its agent.
 - [ ] The report gave the files written, the findings added by status, and one recommended next step.
