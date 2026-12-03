@@ -96,7 +96,7 @@ settles it. Otherwise, before the step its arguments name, make each one again:
 1. Read the file and the comment. Write the next version as one self-contained
    HTML file, `discovery/<topic>/mocks/<screen>-v<n>.html` with `<n>` the
    version sent back plus one, changed where the comment points and kept as it
-   was everywhere else. Mark it as **Idea record: what a mock marks** says.
+   was everywhere else, and marked as *Idea record: what a mock marks* says.
 2. Propose it with the `akka_idea_mock_propose` MCP tool: `run` set to the run
    `akka_run_context` answered, `screen` to the mock's screen, `file` to the new
    file from the project root, and `change` to `changes` when the project's
@@ -124,7 +124,12 @@ without comparing it with the one before by eye:
 - An element the change removes is named, with the reason, in a note at the top
   of the mock. The note carries `data-new` as well.
 - A new screen is new throughout, so it labels its main parts instead: each
-  `data-new` says what the part is and why it is designed that way.
+  `data-new` says what the part is and why it is designed that way. A screen the
+  project's `.akka/screens/` already holds is never new, even in a mock's first
+  version: that mock marks its changes as the first rule says.
+- A label is an attribute value in double quotes: write `&quot;` for `"`, `&lt;`
+  for `<` and `&amp;` for `&` wherever they appear in the label, comments quoted
+  in it included.
 - Nothing else about the file changes. It stays one self-contained HTML file and
   carries no script for the marks; the console outlines the marked elements and
   lists their labels.
