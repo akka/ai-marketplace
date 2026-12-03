@@ -45,6 +45,26 @@ console moves the idea on. A run with no shell for the akka CLI that
 no record: open no run, ask nothing about ideas or lanes, and carry the command
 out as before the idea record, skipping every step marked **Idea record**.
 
+**Idea record: decisions the agent makes.** In a console run, the idea's
+decisions are the agent's when `akka_run_context` answers `decisions: agent`,
+and a person's when it answers `decisions: person`. Only where
+`akka_run_context` carries no `decisions`, call the `akka_run_decide` MCP tool
+with `ask: true` for the first decision: `allowed: true` means they are the
+agent's, and a refusal whose `refused` is `decisions-person` means they are a
+person's. While they are the agent's, this command makes each decision it would
+otherwise leave to a person and records it with `akka_run_decide`, with
+`reason` saying why in one line. A question it would ask is not closed
+`waiting`: answer it with `decision: answer`, `subject` the question and `text`
+the answer, then go on with that answer. A refusal whose `refused` is
+`decisions-person` means the decisions are a person's from then on. Any other
+refusal (such as `person-only`, `decision-reversed` or `no-spec`) leaves only
+that one decision with a person, handled as this command handles a person's
+decision, and the command goes on with its other decisions. A decision in
+`akka_run_context`'s `agentDecisions` whose `reversed` is set is not made again:
+follow the reversal's `note`. When the decisions are a person's, or
+`akka_run_decide` is not available, this paragraph does not apply, and on a
+laptop run the person decides.
+
 **Idea record: analyze in a console run.** Make no remediation offer. When the
 report has CRITICAL issues, close the run with `outcome: waiting` and the
 question "Analysis found critical issues: <each issue's id and summary> — fix
@@ -256,7 +276,7 @@ Ask the user: "Would you like me to suggest concrete remediation edits for the t
 
 ### 9. Close the run
 
-If a run was opened, call the `akka_run_close` MCP tool with `run` set to its id, `outcome: ok`, and no outputs: this command writes no file. Where the tool is not available, run `akka specify run close --run <id> --outcome ok`. On an error, print its message; the report stands. After the close, run `git status --porcelain -- .akka/record/` and end the final message with one line naming the files it lists, such as "Record files to commit with your work: .akka/record/<id>/…". This command does not commit the record. When git is not available, the line says the record is in `.akka/record/<id>/`.
+If a run was opened, call the `akka_run_close` MCP tool with `run` set to its id, `outcome: ok`, and no outputs: this command writes no file. Where the tool is not available, run `akka specify run close --run <id> --outcome ok`. On an error, print its message; the report stands. After the close, read git's status of `.akka/record/`: in a console run, call the `akka_git_status` MCP tool and take the files it lists under `.akka/record/`; otherwise run `git status --porcelain -- .akka/record/`. End the final message with one line naming those files, such as "Record files to commit with your work: .akka/record/<id>/…". This command does not commit the record. When git is not available, the line says the record is in `.akka/record/<id>/`.
 
 ### 10. Carry on or stop
 

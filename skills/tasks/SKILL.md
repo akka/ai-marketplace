@@ -42,6 +42,26 @@ console moves the idea on. A run with no shell for the akka CLI that
 no record: open no run, ask nothing about ideas or lanes, and carry the command
 out as before the idea record, skipping every step marked **Idea record**.
 
+**Idea record: decisions the agent makes.** In a console run, the idea's
+decisions are the agent's when `akka_run_context` answers `decisions: agent`,
+and a person's when it answers `decisions: person`. Only where
+`akka_run_context` carries no `decisions`, call the `akka_run_decide` MCP tool
+with `ask: true` for the first decision: `allowed: true` means they are the
+agent's, and a refusal whose `refused` is `decisions-person` means they are a
+person's. While they are the agent's, this command makes each decision it would
+otherwise leave to a person and records it with `akka_run_decide`, with
+`reason` saying why in one line. A question it would ask is not closed
+`waiting`: answer it with `decision: answer`, `subject` the question and `text`
+the answer, then go on with that answer. A refusal whose `refused` is
+`decisions-person` means the decisions are a person's from then on. Any other
+refusal (such as `person-only`, `decision-reversed` or `no-spec`) leaves only
+that one decision with a person, handled as this command handles a person's
+decision, and the command goes on with its other decisions. A decision in
+`akka_run_context`'s `agentDecisions` whose `reversed` is set is not made again:
+follow the reversal's `note`. When the decisions are a person's, or
+`akka_run_decide` is not available, this paragraph does not apply, and on a
+laptop run the person decides.
+
 **Idea record: a station sent back to.** When `akka_run_context` answers
 `sentBack` (`{ from, reason, by, at }`), the idea was sent back to this station
 from `from`, and `reason` says why. Work on that reason first: read it as the
@@ -152,9 +172,9 @@ the work's normal end.
    - Suggested MVP scope (typically just User Story 1)
    - Format validation: Confirm ALL tasks follow the checklist format (checkbox, ID, labels, file paths)
 
-7. **Close the run**. If a run was opened, call the `akka_run_close` MCP tool with `run` set to its id, `outcome: ok`, and `outputs` set to `FEATURE_DIR/tasks.md` as a project-relative path, with `docs/` when the docs refresh ran. Where the tool is not available, run `akka specify run close --run <id> --outcome ok` with one `--file <path>` for each output. On an error, print its message; the tasks already written stand. After the close, run `git status --porcelain -- .akka/record/` and end the final message with one line naming the files it lists, such as "Record files to commit with your work: .akka/record/<id>/…". This command does not commit the record. When git is not available, the line says the record is in `.akka/record/<id>/`.
+7. **Close the run**. If a run was opened, call the `akka_run_close` MCP tool with `run` set to its id, `outcome: ok`, and `outputs` set to `FEATURE_DIR/tasks.md` as a project-relative path, with `docs/` when the docs refresh ran. Where the tool is not available, run `akka specify run close --run <id> --outcome ok` with one `--file <path>` for each output. On an error, print its message; the tasks already written stand. After the close, read git's status of `.akka/record/`: in a console run, call the `akka_git_status` MCP tool and take the files it lists under `.akka/record/`; otherwise run `git status --porcelain -- .akka/record/`. End the final message with one line naming those files, such as "Record files to commit with your work: .akka/record/<id>/…". This command does not commit the record. When git is not available, the line says the record is in `.akka/record/<id>/`.
 
-8. **Idea record: end waiting for approval.** When a run was opened, the tasks now wait for the owner's approval before Implement runs, in either mode. Say so and, when a run was opened, say how to give it: on the idea in the console's Ideas page, or `akka specify idea approve <idea> tasks`, where `<idea>` is the idea `akka_run_start` named. Do not carry out `/akka:implement` or any later station. Name `/akka:implement` as the command for after the approval.
+8. **Idea record: end waiting for approval.** In a console run whose decisions are the agent's (see *Idea record: decisions the agent makes*), the agent approves the tasks instead: before the close in step 7, call `akka_run_decide` with `decision: approve-tasks` and `reason` saying in one line why the tasks are ready for Implement. The approval counts once the run ends ok. Say that the agent approved the tasks, name `/akka:implement` and stop. A refusal leaves the approval with the owner, as below. Otherwise, when a run was opened, the tasks now wait for the owner's approval before Implement runs, in either mode. Say so and, when a run was opened, say how to give it: on the idea in the console's Ideas page, or `akka specify idea approve <idea> tasks`, where `<idea>` is the idea `akka_run_start` named. Do not carry out `/akka:implement` or any later station. Name `/akka:implement` as the command for after the approval.
 
 Context for task generation: the user's request
 
@@ -256,4 +276,5 @@ Every task MUST strictly follow this format:
 - [ ] With a `discovery/` folder, `/akka:docs` ran before the report (a console run left it for a laptop run); without one, it was offered as a next step and `docs/` was left untouched.
 - [ ] The report includes total task count, per-story count, parallel opportunities, and the suggested MVP scope (typically User Story 1 only).
 - [ ] The run was opened with `akka_run_start` after the mode check, against the idea found from its feature, and closed with `akka_run_close` naming `tasks.md`, or the CLI was reported as predating the idea record.
+- [ ] In a console run whose decisions are the agent's, the agent approved the tasks with `akka_run_decide` (`approve-tasks`, with a reason) before the close, or the refusal left it with the owner.
 - [ ] With a run, the command ended waiting for the owner's approval of the tasks, and no later station was carried out.

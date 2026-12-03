@@ -18,8 +18,8 @@ such a CLI, say so once and carry this command out as before: skip every step
 marked **Idea record**, and open no run.
 
 **Idea record: a console run.** Call the `akka_run_context` MCP tool first when
-it is available: it answers `{ console, idea, station, run, spec, topic,
-questions, sentBack }`, and `console: true` means the console started this command. Only
+it is available: it answers `{ console, idea, station, run, visit, spec,
+topic, questions, sentBack }`, and `console: true` means the console started this command. Only
 without that tool, the console started it when `AKKA_RUN_ID` is set in its
 environment, or when the command has no shell to run the akka CLI in. The
 console has already opened the run and enforced the rules for it, so in a
@@ -33,8 +33,9 @@ one; skip every step that finds, adopts, starts or links an idea, and never ask
 a person a question: wherever this command would ask one, it closes the run with
 `outcome: waiting` and `question` set to the question (`--outcome waiting
 --question "<question>"` on the CLI); the owner answers in the console, and the
-re-run reads the answer from `akka_run_context`'s `questions` (`{station, run,
-question, answer}`) and does not ask it again; run the mode check with `--idea`
+re-run reads the answer from `akka_run_context`'s `questions` (`{station, visit,
+run, question, options, answer, option}`, `option` being the key of the option
+a person chose) and does not ask it again; run the mode check with `--idea`
 set to the `idea` `akka_run_context` answered, and skip it when it cannot run
 here or no idea is known; open the run by calling `akka_run_start` with
 `command` and `args` only, no `idea` and no `station`, and the CLI joins the
@@ -43,6 +44,26 @@ console moves the idea on. A run with no shell for the akka CLI that
 `akka_run_context` answers `console: false` for is not a console run and keeps
 no record: open no run, ask nothing about ideas or lanes, and carry the command
 out as before the idea record, skipping every step marked **Idea record**.
+
+**Idea record: decisions the agent makes.** In a console run, the idea's
+decisions are the agent's when `akka_run_context` answers `decisions: agent`,
+and a person's when it answers `decisions: person`. Only where
+`akka_run_context` carries no `decisions`, call the `akka_run_decide` MCP tool
+with `ask: true` for the first decision: `allowed: true` means they are the
+agent's, and a refusal whose `refused` is `decisions-person` means they are a
+person's. While they are the agent's, this command makes each decision it would
+otherwise leave to a person and records it with `akka_run_decide`, with
+`reason` saying why in one line. A question it would ask is not closed
+`waiting`: answer it with `decision: answer`, `subject` the question and `text`
+the answer, then go on with that answer. A refusal whose `refused` is
+`decisions-person` means the decisions are a person's from then on. Any other
+refusal (such as `person-only`, `decision-reversed` or `no-spec`) leaves only
+that one decision with a person, handled as this command handles a person's
+decision, and the command goes on with its other decisions. A decision in
+`akka_run_context`'s `agentDecisions` whose `reversed` is set is not made again:
+follow the reversal's `note`. When the decisions are a person's, or
+`akka_run_decide` is not available, this paragraph does not apply, and on a
+laptop run the person decides.
 
 **Idea record: a station sent back to.** When `akka_run_context` answers
 `sentBack` (`{ from, reason, by, at }`), the idea was sent back to this station
@@ -164,7 +185,8 @@ runtime — not just in code:
    - **Multi-region**: state whether Section R ran and why: multi-region
      confirmed (naming the signal and the primary selection mode), or skipped
      as single-region
-   - Overall assessment: approved / approved with issues / needs rework
+   - Overall assessment: approved / approved with issues / needs rework; for
+     needs rework, the open items step 8 names
    - Issues found, grouped by severity (CRITICAL first, then RECOMMENDED,
      then DESIGN)
    - Checklist pass rate per section
@@ -173,10 +195,74 @@ runtime — not just in code:
 
 ### Step 8: Close the run
 
-If a run was opened, call the `akka_run_close` MCP tool with `run` set to its id, `outcome: ok`,
-and no outputs: the review's findings are in the report, not in a file. Where the
-tool is not available, run `akka specify run close --run <id> --outcome ok`. On an error,
-print its message; the report stands. After the close, run `git status --porcelain -- .akka/record/` and end the final message with one line naming the files it lists, such as "Record files to commit with your work: .akka/record/<id>/…". This command does not commit the record. When git is not available, the line says the record is in `.akka/record/<id>/`.
+If a run was opened, it closes by the overall assessment. On an error from the
+close, print its message; the report stands.
+
+- **approved** or **approved with issues**: call the `akka_run_close` MCP tool
+  with `run` set to its id, `outcome: ok`, and no outputs: the review's findings
+  are in the report, not in a file. Where the tool is not available, run `akka
+  specify run close --run <id> --outcome ok`.
+- **needs rework**: the run never closes `ok` on its own. The review's open
+  items are the unchecked tasks, the unmet requirements and acceptance criteria,
+  and the CRITICAL findings, each by its id (`T012`, `FR-001`, `A3`). The idea
+  goes on only by an answer to one question, with the open items written in it
+  on one line: "Review found work still to do: <open items>. Send the idea back
+  to Implement with these open items, or go on to Conform?"
+  - When the idea's decisions are the agent's (see **Idea record: decisions the
+    agent makes**), the agent answers it, unless an earlier Review of this idea
+    sent it back and an open item that send-back named is still open. An
+    earlier Review's send-back is an entry of `agentDecisions` whose `station`
+    is `review`, `decision` is `send-back` and `reversed` is not set, its open
+    items in `reason`, counted only when its `applied` is true and its `visit`
+    is not the context's `visit` (where an entry has neither field, as on an
+    older CLI, it counts without them), or an
+    entry of `questions` from another `visit` at station `review` whose chosen
+    `option` is `rework`, its open items in that option's `reason`. Then the
+    agent does not send it back again: it leaves the question to the idea's
+    owner and closes as the next item says, with the question naming the
+    repeated items: "Review sent this idea back for <repeated items>, and they
+    are still open: <open items>. Send the idea back to Implement with these
+    open items, or go on to Conform?" Otherwise, call `akka_run_decide` with `decision:
+    answer`, `subject` the question, `text` either "Send back to Implement" or
+    "Go on to Conform", and `reason` why in one line. To send it back, also call
+    `akka_run_decide` with `decision: send-back`, `subject: implement`, and
+    `reason` the open items on one line: Implement re-runs as `/akka:converge`
+    and reads them as its `sentBack` reason. Then close `ok`: the record applies
+    the send-back when the run ends ok. When either decision is refused, that
+    decision is a person's: close as the next item says. The run's close does
+    not answer whether the send-back was applied: the console ends the run, and
+    the record applies the send-back then.
+  - Otherwise, in a console run, close `waiting` with `question` set to the
+    question and `options` set to its two answers:
+    `{key: "rework", text: "Send back to Implement", effect: "send-back", to:
+    "implement", reason: "<the open items>"}` and `{key: "conform", text: "Go on
+    to Conform", effect: "go-on"}` (on the CLI, `--outcome waiting --question
+    "<question>"` with one `--option '<json>'` for each). The owner chooses one
+    in the console, and the choice is applied at once: the send-back is the
+    owner's, with the open items as its reason, and go-on makes Review done so
+    the idea goes on to Conform. Review does not run again for that question.
+    When the close with `options` errors, close `waiting` with the question
+    alone, so the run is not left open, and print the error. A re-run that
+    finds that question answered in words, with no `option`, does not act on
+    the words: it closes `waiting` again with the question and options, and
+    when those are refused again, with the question alone, adding that the
+    owner answers it with the console's option buttons, which need an akka
+    CLI that takes them.
+  - On a laptop run, ask the person the question. "Go on to Conform" closes `ok`.
+    "Send back to Implement" closes `stopped` with `error` "Sent back to
+    Implement: <open items>"; then run `akka specify idea send-back <idea>
+    implement --reason "<open items>"`, where `<idea>` is the `idea` the run
+    start returned, and stop, naming `/akka:converge` as the next command. Where
+    the shell refuses that command, name it instead of running it. On a CLI
+    without `akka specify idea send-back`, name Send back on the idea's page in
+    the console instead.
+
+In a console run, read only the entries of `akka_run_context`'s `questions`
+whose `visit` is the context's `visit`: an entry from another visit is about
+work that has since changed. An option chosen in this visit has been applied:
+do not ask its question again.
+
+After the close, read git's status of `.akka/record/`: in a console run, which has no shell, call the `akka_git_status` MCP tool and take the files it lists under `.akka/record/`; otherwise run `git status --porcelain -- .akka/record/`. End the final message with one line naming those files, such as "Record files to commit with your work: .akka/record/<id>/…". This command does not commit the record. When git is not available, the line says the record is in `.akka/record/<id>/`.
 
 ### Step 9: Carry on or stop
 
@@ -328,5 +414,6 @@ is used.
 - [ ] The final report explicitly states the review mode, an overall assessment (`approved` / `approved with issues` / `needs rework`), per-section pass rates, spec-alignment summary (feature review only), and recommendations.
 - [ ] Good patterns observed were acknowledged, not only problems.
 - [ ] The run was opened at the `review` station with `akka_run_start` before any other step and closed with `akka_run_close` at the end, or the CLI was reported as predating the idea record.
+- [ ] A run whose review concluded `needs rework` did not close `ok` until its question (send back to Implement, or go on to Conform) was answered: by the agent with `akka_run_decide` when the idea's decisions are the agent's, otherwise by a person; in a console run the question closed `waiting` with its send-back and go-on options, the send-back's reason being the open items.
 - [ ] With a run, the command carried on into `next.command` only when `akka specify idea next` answered `go: true`; otherwise it stopped, printed the reason and named the next command.
 """

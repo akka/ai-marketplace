@@ -32,7 +32,7 @@ marked **Idea record**, and open no run.
 
 **Idea record: a console run.** Call the `akka_run_context` MCP tool first when
 it is available: it answers `{ console, idea, station, run, spec, topic,
-questions, sentBack }`, and `console: true` means the console started this command. Only
+questions, sentBack, sentBackMocks, experience }`, and `console: true` means the console started this command. Only
 without that tool, the console started it when `AKKA_RUN_ID` is set in its
 environment, or when the command has no shell to run the akka CLI in. The
 console has already opened the run and enforced the rules for it, so in a
@@ -57,6 +57,26 @@ console moves the idea on. A run with no shell for the akka CLI that
 no record: open no run, ask nothing about ideas or lanes, and carry the command
 out as before the idea record, skipping every step marked **Idea record**.
 
+**Idea record: decisions the agent makes.** In a console run, the idea's
+decisions are the agent's when `akka_run_context` answers `decisions: agent`,
+and a person's when it answers `decisions: person`. Only where
+`akka_run_context` carries no `decisions`, call the `akka_run_decide` MCP tool
+with `ask: true` for the first decision: `allowed: true` means they are the
+agent's, and a refusal whose `refused` is `decisions-person` means they are a
+person's. While they are the agent's, this command makes each decision it would
+otherwise leave to a person and records it with `akka_run_decide`, with
+`reason` saying why in one line. A question it would ask is not closed
+`waiting`: answer it with `decision: answer`, `subject` the question and `text`
+the answer, then go on with that answer. A refusal whose `refused` is
+`decisions-person` means the decisions are a person's from then on. Any other
+refusal (such as `person-only`, `decision-reversed` or `no-spec`) leaves only
+that one decision with a person, handled as this command handles a person's
+decision, and the command goes on with its other decisions. A decision in
+`akka_run_context`'s `agentDecisions` whose `reversed` is set is not made again:
+follow the reversal's `note`. When the decisions are a person's, or
+`akka_run_decide` is not available, this paragraph does not apply, and on a
+laptop run the person decides.
+
 **Idea record: a station sent back to.** When `akka_run_context` answers
 `sentBack` (`{ from, reason, by, at }`), the idea was sent back to this station
 from `from`, and `reason` says why. Work on that reason first: read it as the
@@ -64,13 +84,63 @@ instruction for this run from `by`, change this station's outputs where the
 reason points, and keep what it does not touch. `sentBack` is `null` when no
 send-back opened this station's visit.
 
+**Idea record: sent-back mocks.** In a console run, `akka_run_context` answers
+`sentBackMocks` (`[{ screen, version, comment, file }]`): each of the idea's
+mocks that a person sent back, the version sent back, their comment, and that
+version's file in the idea's record (empty when that version removed the
+screen). Remaking is held by the mock step's rule: while the topic's
+`experience.yaml` has a question that is not settled, run the step the
+arguments name and remake no mock; the remakes wait for a run after the owner
+settles it. Otherwise, before the step its arguments name, make each one again:
+
+1. Read the file and the comment. Write the next version as one self-contained
+   HTML file, `discovery/<topic>/mocks/<screen>-v<n>.html` with `<n>` the
+   version sent back plus one, changed where the comment points and kept as it
+   was everywhere else.
+2. Propose it with the `akka_idea_mock_propose` MCP tool: `run` set to the run
+   `akka_run_context` answered, `screen` to the mock's screen, `file` to the new
+   file from the project root, and `change` to `changes` when the project's
+   `.akka/screens/` holds the screen, or `new` when it does not. When the
+   version sent back removed the screen and the comment still asks for its
+   removal, propose `change: removes` with no file. Leave `title` and `used_by`
+   out, so the next version keeps the previous version's names. Set `agent` to
+   the id of the agent making the mock, so it is recorded as that agent's: a
+   sub-agent's is the `agent-<n>` its prompt's `[akka-agent: agent-<n>]` line
+   names, and this session is `agent-1`, as **Run the threads** numbers it.
+   Where the id is not known, leave `agent` out, and the record names the
+   agent without a number.
+3. A refusal is printed, and that mock stays waiting; go on with the others.
+
+The new files are among the run's outputs, and each proposal is the mock step's output: a
+console run of `<topic> mock` that proposed a remade mock has done that step, whether or not it
+changed `mocks/index.md`. A laptop run gets no `sentBackMocks`;
+there a person proposes a remade mock with `akka specify idea mock propose
+<idea> <screen> --change <change> --file <file>`.
+
 **Idea record: discover in a console run.** The topic is `akka_run_context`'s
 `topic`. For a topic the console created from an idea, the goal question closes
 the run `waiting` only when `questions` holds no answer to it; on the re-run,
 write the recorded answer as the goal.
 
-The topic list (no input) and `--prework` write no topic's files and open no
-run.
+The step is the sub-command in the arguments (`<topic> research`, or `research`
+alone), read as *Input* below says. Given only the topic, or nothing (the topic
+is then `akka_run_context`'s), a console run does not stop at where the topic stands: it runs the step that *A topic with
+no sub-command* recommends, as if the arguments had named it, and its report
+says which step it chose and why. When that recommendation is to ask whether
+the topic is settled, the run closes `waiting` with that question, whoever makes
+the idea's decisions, because only the person settles a topic; on the re-run, a yes sets the topic `settled` and
+the run closes as usual.
+
+Confirming the understanding (`confirm`, which `PROC-FINDINGS-CONFIRMED` reads)
+also stays with the person whoever makes the idea's decisions: the agent never
+answers an understanding item about its own findings, and never records one with
+`akka_run_decide`. In a console run, `confirm` closes the run `waiting` with the
+first open item as its question, and the re-run records the person's answer from
+`questions`.
+
+On a laptop run, the topic list (no input) and `--prework` write no topic's
+files and open no run. In a console run, no input means the topic
+`akka_run_context` answers, as above.
 
 **Idea record: find or start the topic's idea.** On a laptop run, once the topic
 is known from the input (see *Input* below), find its idea in `akka specify idea
@@ -143,7 +213,7 @@ Each topic folder holds a header file, `topic.md`, written from the `topic` temp
 
 The skipped fields appear only when `scan: skipped`. `probes:` lists the built-in probes the person allowed, or `none`. `web:` records whether the person agreed to searching the public web, and `web-on:` the date of the answer; both are absent until the person has been asked. A topic that has no Choices line, or a Choices line without `probes:` or `web:`, is asked when the step that needs the answer first runs, and the answer is written into the Choices line (the line is added when it is missing).
 
-- **Topic name**: the folder name, in lower case with words joined by `-` (`refund-approval`). It is never one of the sub-command words `research`, `landscape`, `concepts`, `system`, `scan`, `confirm` or `mock`, and never begins with `-`.
+- **Topic name**: the folder name, in lower case with words joined by `-` (`refund-approval`). It is never one of the sub-command words `research`, `landscape`, `concepts`, `system`, `scan`, `confirm`, `experience` or `mock`, and never begins with `-`.
 - **Code**: two to four capital letters, unique among the project's topics, assigned when the topic is created and never changed (`PAY` for refund approval). Every identifier the topic writes carries it, so identifiers from two topics never collide.
 - **Track**: ideation for a new idea, modernization for a rebuild of an existing system.
 - **Scope**: `project` when the topic is about the whole project, otherwise the name of the area it covers. The Story draws a project-scoped topic in its overview and an area topic in its own chapter.
@@ -187,14 +257,15 @@ The input is `<topic> <sub-command> [context]`:
 | `<topic> system` | Examines an existing system: its structure and its behaviour | `discovery/<topic>/system-map.md`, `discovery/<topic>/behaviour.md` |
 | `<topic> scan` | Studies similar products, open-source projects, case studies and write-ups for what others built, what was received well, what drew complaints, and what it means for the idea | `discovery/<topic>/scan.md`; scan sources in `materials.md`; borrow and pitfall items in `understanding.md` |
 | `<topic> confirm` | Explains the understanding item by item for a person to agree, amend, comment on or disagree with | `discovery/<topic>/understanding.md` |
+| `<topic> experience` | Places every rule of the project's experience standard for the idea's screens, and asks the owner where the standard does not decide | `discovery/<topic>/experience.yaml`; `discovery/<topic>/experience-study.md` when the idea derives its standard |
 | `<topic> mock` | Registers storyboards, mocks and animatics and records their review | `discovery/<topic>/mocks/index.md` |
 | `--prework <engagement>` | Writes a pre-work prompt pack for someone to run before the first session | `discovery/prework/prompts.md` |
 
 Read the input this way:
 
-1. Empty: run the topic list.
+1. Empty: on a laptop run, run the topic list. In a console run, use the topic `akka_run_context` answers, as if it were the input.
 2. It starts with `--prework`: run the pre-work step.
-3. The first word is a sub-command word (`research`, `landscape`, `concepts`, `system`, `scan`, `confirm` or `mock`): the topic was left out. With exactly one topic in the project, use that one. With several, list them and ask which, with your suggestion. With none, ask the topic questions below and create it first.
+3. The first word is a sub-command word (`research`, `landscape`, `concepts`, `system`, `scan`, `confirm`, `experience` or `mock`): the topic was left out. With exactly one topic in the project, use that one. With several, list them and ask which, with your suggestion. With none, ask the topic questions below and create it first.
 4. Otherwise the first word is the topic name. A second word that is a sub-command runs that step for the topic; any other text is context. Text after the sub-command is context for it (for example `refunds system ../legacy-app` or `checkout mock mocks/checkout.html`).
 
 ### Creating a topic
@@ -328,7 +399,7 @@ has nothing to record, its only line is `none: <what was checked>`, so a reader 
 
 ## Talking with the person
 
-- Ask one question at a time, never a list, and no more than five in a step, most important first. The items `confirm` presents and the reviews `mock` asks for are not counted as questions. Before asking, read the discovery files and anything the person pointed you to.
+- Ask one question at a time, never a list, and no more than five in a step, most important first. The items `confirm` presents, the questions `experience` asks and the reviews `mock` asks for are not counted as questions. Before asking, read the discovery files and anything the person pointed you to.
 - For each question, offer your suggested answer and why, so the person can reply "yes".
 - Write for someone who has never configured Akka. The first time you use a technical term, say what it means in a few plain words.
 - When the person answers "don't know", record it under Unknowns with who might know, and move on.
@@ -348,15 +419,16 @@ has nothing to record, its only line is `none: <what was checked>`, so a reader 
 
 ## A topic with no sub-command: where the topic stands
 
-1. List each of the topic's files and whether it exists: `notes.md`, `materials.md` (with how many materials are not read or unreachable), `research.md`, `landscape.md`, `concepts.md`, `system-map.md`, `behaviour.md`, `scan.md`, `understanding.md`, `mocks/index.md`. When `topic.md` reads `scan: skipped`, show the scan as skipped, with who skipped it and when, instead of a missing `scan.md`.
+1. List each of the topic's files and whether it exists: `notes.md`, `materials.md` (with how many materials are not read or unreachable), `research.md`, `landscape.md`, `concepts.md`, `system-map.md`, `behaviour.md`, `scan.md`, `understanding.md`, `experience.yaml`, `mocks/index.md`. When `topic.md` reads `scan: skipped`, show the scan as skipped, with who skipped it and when, instead of a missing `scan.md`.
 2. Count its findings by status, its understanding items by response and how many open, rethink or disagreed items are high-impact, its mocks by approval (approved, changes-requested, pending), and its wishes in the Wanted section of `materials.md` by status (wanted, provided, declined).
 3. Recommend one next step, the first that applies:
    1. The first missing file in the track's order:
       - ideation: research, scan if the scan was chosen, landscape, concepts;
       - modernization: research, system, concepts, then landscape and scan if the person wants them.
-   2. A UI is part of the work and the topic's `mocks/index.md` has nothing approved: `/akka:discover <topic> mock`.
-   3. There are findings that are not confirmed, or high-impact items still open, rethink or disagreed: `/akka:discover <topic> confirm`.
-   4. Otherwise: ask the person whether the topic is settled, and then `/akka:specify`, which cites the confirmed findings.
+   2. A UI is part of the work, the `akka_sdd_experience` MCP tool is available, in a console run `akka_run_context`'s `experience.screens` is not `none`, and the topic's `experience.yaml` is missing, has a question with no `answer`, or leaves a rule of the standard in the `idea.notPlaced` that `akka_sdd_experience` answers for the topic: `/akka:discover <topic> experience`. Without the tool, this recommendation is never made.
+   3. A UI is part of the work and the topic's `mocks/index.md` has nothing approved: `/akka:discover <topic> mock`.
+   4. There are findings that are not confirmed, or high-impact items still open, rethink or disagreed: `/akka:discover <topic> confirm`.
+   5. Otherwise: ask the person whether the topic is settled, and then `/akka:specify`, which cites the confirmed findings.
 4. Show the result as a short table of files and counts, then the one recommendation with its reason. Write nothing, except `topic.md` when the topic was just created.
 
 ## research
@@ -617,12 +689,112 @@ inference, so the person knows they are judging a guess.
 6. **Update Outcome**: counts by response, open high-impact items, and the session's date and participants.
 7. **Report** which findings are now confirmed and citable, and which high-impact items remain open, rethink or disagreed. A high-impact item counts as settled only when its newest version has an agree or amend, and no comment follows that version without an `answer` line after it.
 
+## experience
+
+**Purpose**: Before any mock is made, decide how the project's experience standard (its rules for
+screens: branding, the design system, wording, accessibility and patterns) holds for this idea:
+every rule applies to the idea and to which of its screens, or it does not, and why. Where the
+standard does not decide, the idea's owner does.
+
+**Writes**: `discovery/<topic>/experience.yaml`, and `discovery/<topic>/experience-study.md` when
+the idea derives its standard from another app.
+
+In a console run, `akka_run_context` answers `experience`, the choice the idea started with:
+`{screens, rules, derive}`, or null when it made none. With `screens: none` the idea has no
+screens: write nothing, say so in the report, and skip this step; the mock step is not held back
+by it.
+
+**Study the app the idea derives its standard from.** When `experience.derive` is set
+(`{source, at, limit, screens, study}`), study that app before step 1, within these bounds:
+
+- Read only the named source, `at`: a website (`source: website`), a system running on this
+  machine (`running`), or the folder of a system's source (`folder`). Read nothing else for the
+  study, follow no link that leads outside `at`, and search nothing.
+- Read `at` only with this run's own tools. A console run has Skill, Read, Grep, Glob, Write, Edit
+  and the sub-agent tool, with Read limited to the project and the plugin folder, and no web
+  tool, so a website, a running system and a folder outside the project cannot be read. When
+  `at` cannot be read with the run's tools, propose nothing, say in the report that the source
+  could not be read with this run's tools, and write no `experience-study.md`, so that a later
+  run can still study it. Go on with step 1.
+- Read at most `limit` screens, each inside `at`: the paths in `screens` when it names any,
+  otherwise screens the study chooses.
+- Study only what `study` names: `tokens`, `components`, `wording`, `accessibility` or
+  `patterns`.
+- Never ask for, use or store a credential. A screen behind a sign-in is not studied; the report
+  names each one skipped.
+- Keep no copy of the app's images, logos, fonts or text: take no snapshot of it, whatever
+  *Snapshots* says of other links, and copy nothing of it into the topic.
+- Propose rules from what the study found, each with its part (`design-system`, `brand`,
+  `accessibility`, `writing` or `patterns`), the rule as one sentence, its group of screens when
+  it holds for only some, and the studied screens that show it. Write the proposals, with the
+  screens studied and those skipped, to `discovery/<topic>/experience-study.md`, and name them in
+  the report. Do not write them to `.akka/experience.yaml` or to `experience.yaml`, and approve
+  none of them: the person approves what to keep.
+- The study runs once per idea. When `discovery/<topic>/experience-study.md` exists, a re-run of
+  this step (after a `waiting` close, for example) reads the proposals from it and studies
+  nothing again.
+
+1. **Read the standard and the placement.** Call the `akka_sdd_experience` MCP tool with `topic`
+   set to the topic's folder name (in a console run, `akka_run_context`'s `topic`). It answers
+   `{standard, idea}`: the merged rules of the company and the project, and the topic's placement,
+   with its rules that apply, those that do not, those `notPlaced`, its questions with any settled
+   answers, and the `problems` found in the file. Where the tool is not available, the CLI
+   predates the experience standard: say so, skip this step, and write nothing.
+2. **Write `experience.yaml`** in this form, adding to what is there and keeping every settled
+   answer:
+
+   ```yaml
+   screens:                      # the screens this idea adds or changes
+     - {name: Submit for a customer, change: new}      # change: new or changed
+   rules:                        # every rule of the standard, placed once
+     - {rule: XP-BR-2, applies: true, screens: [Submit for a customer]}  # no screens: all of them
+     - {rule: XP-DS-2, applies: false, why: No component is needed that the design system lacks.}
+   questions:                    # where the standard does not decide
+     - id: XQ-1
+       question: A broker's own logo appears beside ours. Which rule holds?
+       rule: XP-BR-2             # the nearest rule
+       recommended: A broker's logo sits to the right of ours, at the same height.
+   ```
+
+   - `screens` names each screen the idea adds (`new`) or changes (`changed`), from the topic's
+     findings and the idea's words. A screen a rule names must be one of them.
+   - `rules` places every rule of the standard, each once: `applies: true` with the screens it
+     applies to (none listed means all of them), or `applies: false` with `why` in one sentence.
+     Place every rule listed in `notPlaced`, such as one added after an earlier run, and fix each
+     entry `problems` names.
+   - `questions` holds one item for each case the standard leaves open, numbered `XQ-<n>` after
+     the highest in the file, each with the nearest rule and a recommended answer.
+3. **Settle the questions with the owner.** On a laptop run, ask the idea's owner each question
+   that has no answer, one at a time, with its recommendation, and write their answer under it as
+   `answer`, `by` (their name or role) and `date` (`YYYY-MM-DD`). In a console run, whoever makes
+   the idea's decisions, the owner settles them in the console: while a question has no answer,
+   close the run `waiting` with the first one as its question and `experience_question` set to
+   its id (`XQ-<n>`). The question holds its id, its `question` text copied verbatim from
+   `experience.yaml`, and the recommendation: "XQ-<n>: <its question text> Recommended: <the
+   recommendation>". The CLI refuses the id unless it is an open question of the idea's topic
+   and the question holds that text whole, and a refused close leaves the run open: then close
+   `waiting` again with the question alone, no id. The other open questions stay in
+   `experience.yaml`. The owner's answer on the station's wait settles that question in
+   `experience.yaml`, and settling it on Discover › Experience answers the wait. On the CLI form,
+   add `--experience-question XQ-<n>` only when the output of `akka specify run close --help`
+   lists `--experience-question`; a CLI without it takes the question alone. The re-run reads
+   the answers from `akka_sdd_experience`. Never write an answer the owner did not give.
+4. **Report** how many rules apply, how many do not, the screens, and the questions settled and
+   open. The step is done when every rule is placed and every question is settled. In a console
+   run, name each of the idea's own rules in `akka_run_context`'s `experience.rules`
+   (`IXP-<part>-<n>`) that the tool's `standard` does not hold as not yet placed: a placement of
+   a rule the standard does not hold is skipped by the CLI, so do not write one.
+
 ## mock
 
 **Purpose**: Treat storyboards, mocks, animatics and prototypes as review artifacts, so that a
 person's approval, or the changes they asked for, is recorded and a plan can gate on it.
 
 **Template**: `mock-index`. **Writes**: `discovery/<topic>/mocks/index.md`.
+
+No mock is made or registered until the topic's `experience.yaml` exists and every question in
+it is settled: until then, run `/akka:discover <topic> experience` first. With a CLI that has no
+`akka_sdd_experience`, this does not hold.
 
 A mock entry is one list line in this exact form:
 
@@ -631,9 +803,14 @@ A mock entry is one list line in this exact form:
 ```
 
 - **With a file path** in the input: register it. If the file is outside `discovery/<topic>/mocks/`, ask whether to copy it there; the index records the path relative to `discovery/<topic>/mocks/`. Ask what it is meant to show and which user stories, requirements or findings it illustrates, if that is not clear from the file. Add an entry numbered after the highest `M-<CODE>-<n>`, with `version: 1` and `approval: pending`. A revised file of an existing entry updates that entry's `file`, raises its `version` and sets `approval: pending` again.
-- **Without a file path**: list the entries that are pending or have changes requested, and ask the person to review them. Tell them where each file is; do not open a browser unless they ask. For each, ask: **approve**, or **request changes**, with a reason.
+- **In a console run, without a file path**, the step's output is a mock version proposed with `akka_idea_mock_propose`, or `mocks/index.md` written or listed; a person reviews each proposed version in the console, so the run asks no one to review:
+  - When the run remade sent-back mocks (*Idea record: sent-back mocks*), their proposals are the step's output, and the step does nothing more.
+  - When the topic has no `mocks/index.md` yet and `experience.yaml` names screens, the run makes each screen's mock. For each screen, write one self-contained HTML file, `discovery/<topic>/mocks/<screen>-v1.html`, with `<screen>` the screen's name in lower-case letters, digits and `-`, following the rules `experience.yaml` applies to that screen. List it in `mocks/index.md`, written from the `mock-index` template, as an entry with `kind: mock`, `version: 1` and `approval: pending`. Propose it with `akka_idea_mock_propose` as step 2 of *Idea record: sent-back mocks* says, with `title` set to the screen's name. A refusal is printed, and the run goes on with the other screens. The files written, `mocks/index.md` among them, are the run's outputs.
+  - When there is nothing to mock (the topic's `experience.yaml` names no screen), say so in the report and write no `mocks/index.md`: an empty index would read as the step done with no mock.
+  - Otherwise, list in the report the entries that are pending or have changes requested, with where each file is, and name `mocks/index.md` among the run's outputs.
+- **Without a file path**, outside a console run: list the entries that are pending or have changes requested, and ask the person to review them. Tell them where each file is; do not open a browser unless they ask. For each, ask: **approve**, or **request changes**, with a reason.
 - **Record each review** only from the reviewer's own answer: set the entry's `approval` to `approved by <who> on <date>` or `changes-requested by <who> on <date>`, and add a Review History line `- M-<CODE>-<n> v<n>: <approved|changes-requested> by <who> on <date>: <reason>`. Never approve on someone's behalf.
-- Report which entries are approved, which wait for changes, and which plan gates they unblock.
+- Report which entries are approved and which wait for changes. An approval recorded here opens no plan gate: a mock gate opens when a person accepts the idea's mock of its screen, in the console or with `akka specify idea mock accept <idea> <screen>`.
 
 ## --prework: the pre-work prompt pack
 
@@ -665,7 +842,7 @@ customer, product or person; it uses placeholders the owner fills in.
 
 ## Closing the run
 
-The last step of every run this command opened closes it, after the step's report and any Story refresh. Call the `akka_run_close` MCP tool with `run` set to the run's id, `outcome: ok`, and `outputs` set to the files this run wrote, as project-relative paths: the step's files from the Writes column above, and the Story pages when `/akka:docs story` ran. Where the tool is not available, run `akka specify run close --run <id> --outcome ok` with one `--file <path>` for each output. On an error, print its message; the files already written stand. After the close, run `git status --porcelain -- .akka/record/` and end the final message with one line naming the files it lists, such as "Record files to commit with your work: .akka/record/<id>/…". This command does not commit the record. When git is not available, the line says the record is in `.akka/record/<id>/`.
+The last step of every run this command opened closes it, after the step's report and any Story refresh. Call the `akka_run_close` MCP tool with `run` set to the run's id, `outcome: ok`, and `outputs` set to the files this run wrote, as project-relative paths: the step's files from the Writes column above, and the Story pages when `/akka:docs story` ran. Where the tool is not available, run `akka specify run close --run <id> --outcome ok` with one `--file <path>` for each output. On an error, print its message; the files already written stand. After the close, read git's status of `.akka/record/`: in a console run, call the `akka_git_status` MCP tool and take the files it lists under `.akka/record/`; otherwise run `git status --porcelain -- .akka/record/`. End the final message with one line naming those files, such as "Record files to commit with your work: .akka/record/<id>/…". This command does not commit the record. When git is not available, the line says the record is in `.akka/record/<id>/`.
 
 Then carry on or stop. In a console run, skip this step: the console moves the idea on. If a run was opened, run `akka specify idea next --idea <idea> --from discover --json`, where `<idea>` is the `idea` the run start returned. It answers `{ go, next, reason }`. When `go` is true, carry on into `next.command` in this conversation, following its own instructions. Otherwise stop, print `reason`, and name `next.command` when there is one. Without a run, stop and name the next command.
 
@@ -684,7 +861,7 @@ Then carry on or stop. In a console run, skip this step: the console moves the i
 
 - [ ] `akka_sdd_list_specs` and `akka_sdd_constitution` were called, and the topic's files, the project-level files and every topic's `topic.md` were read before any question was asked.
 - [ ] The topic's `notes.md` and `materials.md` were read first; every material read is marked `read` or `unreachable`; no more than three questions came from them; findings drawn from a material cite it as `S-<CODE>-<n>`; a database was used by its variable's name only.
-- [ ] The topic and step were read from the input as described (the topic list ran when there was no input; with several topics and none named, the person was asked which); a new topic was created after at most three questions, with a code unique in the project and a name that is not a sub-command word; the scan offer was asked once and recorded in `topic.md`.
+- [ ] The topic and step were read from the input as described (on a laptop run the topic list ran when there was no input, and in a console run the topic was `akka_run_context`'s; with several topics and none named, the person was asked which); a new topic was created after at most three questions, with a code unique in the project and a name that is not a sub-command word; the scan offer was asked once and recorded in `topic.md`.
 - [ ] Every link, shared document or web page read has a snapshot with its sha256 and date, or `snapshot: withheld` with a reason (it holds a secret), or its line reads `unreachable`; no secret was saved; a changed re-read added a snapshot and kept the old one.
 - [ ] `## Wanted` lines follow the format; no wish was marked provided or declined without the person's words; a material added for a wish carries `fulfils:`.
 - [ ] `scan`: examples follow the `X` format with evidence from `feeds: scan` materials (a link has a snapshot; an attached file needs none); borrow and pitfall findings are `inferred` with `reasoning:` and each is an understanding item with `from:`; public web sources were used only with the person's agreement: `scan: yes` for the scan, or `web: yes` in `topic.md`.
@@ -694,9 +871,15 @@ Then carry on or stop. In a console run, skip this step: the console moves the i
 - [ ] `system`: in a console run, the report says probes were not run; otherwise probe availability was shown with reasons, only the built-in probes listed in `topic.md` `probes:` ran (a missing `probes:` was asked once and recorded first), declared probes ran only after the person approved their exact command, `.akka/discovery/run.json` was written by `akka specify probes run`, a database material was passed by its variable's name with `--database-var`, exercising and database queries ran as declared probes through `akka specify probes run` so that `.akka/discovery/<probe>.json` exists for every probe a finding's `rung:` names, and no finding cites a probe that was not declared, was withheld or failed.
 - [ ] `concepts`: every concept is defined once, in its topic; a promoted concept has one `- see: <CODE>/C-<CODE>-<n> | shared` line in `discovery/concepts.md` and was promoted on the person's yes; every concept name defined differently by two topics has a conflict item in each topic's `understanding.md`.
 - [ ] `confirm`: items were presented one at a time, each showing the three default parts in plain language, readable on its own, with the example and the consequence behind "More"; every item is one `[U-<CODE>-<n>]` line with impact, covers, response and version, and its versions, comments and answer lines as indented thread lines; a response given after a comment without a new version has an `answer` line; every response, reason, comment, name and date came from the person; agreed and amended findings are `confirmed` with `understanding.md U-<CODE>-<n>` in their evidence.
+- [ ] `experience`: `akka_sdd_experience` was called with the topic; `experience.yaml` lists the idea's screens as `new` or `changed`, places every rule of the standard once (those `notPlaced` included), with `why` for each that does not apply and only listed screens named, and has an `XQ-<n>` question with the nearest rule and a recommendation for each case the standard leaves open; every answer, name and date came from the owner, and in a console run an open question closed the run `waiting`, naming the first open question's id as `experience_question`.
+- [ ] `experience` with `akka_run_context`'s `experience.derive` set: the study read only `at`, at most `limit` screens inside it (the named `screens` when given), studied only what `study` names, asked for and stored no credential, proposed nothing and wrote no `experience-study.md` when `at` could not be read with the run's tools, skipped screens behind a sign-in, kept no copy of the app's images, logos, fonts or text, ran once per idea, and proposed its rules in `experience-study.md` and the report without writing `.akka/experience.yaml` or approving any.
+- [ ] `mock`: no mock was made while `experience.yaml` was missing or held a question not settled, with a CLI that has `akka_sdd_experience`.
 - [ ] `mock`: every entry is one `[M-<CODE>-<n>]` line; every approval or change request came from the reviewer and is in Review History.
+- [ ] `mock` in a console run with no file path: a sent-back mock's proposal was the step's output; with no `mocks/index.md`, each screen in `experience.yaml` got a mock written under `discovery/<topic>/mocks/`, listed in `mocks/index.md` and proposed with `akka_idea_mock_propose`; with nothing to mock, the report said so and no index was written.
+- [ ] In a console run, each mock in `sentBackMocks` was made again from its comment and the version sent back, and its next version proposed with `akka_idea_mock_propose` before the step ran, or its refusal printed; none was remade while `experience.yaml` held a question not settled.
 - [ ] `--prework`: the pack has how to use, the request list first, the strongest-model note, Prompt 0, numbered prompts each naming its output file, the kickoff brief last, and a specification seed, with no customer, product or person named.
 - [ ] `research`, `landscape`, `scan`, `concepts` and `system` split their work into threads; where the harness could start sub-agents, two or more independent threads ran together, at most eight at a time, in sub-agents numbered `agent-<n>` whose prompts began `[akka-agent: agent-<n>]`, and otherwise the threads ran one after another and the report said so; probes ran in this session; sub-agents ran no command, asked the person nothing and wrote only snapshots; this session numbered and merged their results, marked each material, recorded conflicts between threads as understanding items, and the report named each thread and its agent.
 - [ ] The report gave the files written, the findings added by status, and one recommended next step.
+- [ ] In a console run, the step came from the arguments, and given only the topic the run carried out the topic's recommended next step rather than reporting where the topic stands.
 - [ ] Apart from the topic list, the run was opened with `akka_run_start` before any other step and closed with `akka_run_close` naming the files written, or the CLI was reported as predating the idea record.
 - [ ] With a run, the command carried on into `next.command` only when `akka specify idea next` answered `go: true`; otherwise it stopped, printed the reason and named the next command.
