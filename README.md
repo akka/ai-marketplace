@@ -122,6 +122,29 @@ existing diagrams that may be stale; visualize checks source hashes on its next 
 
 > **Migrating from `akka-specify`?** The `akka-specify` plugin is still available but deprecated. Uninstall it and install `akka` instead.
 
+## Where the instructions live
+
+Every command in `plugins/akka/commands/` except `setup.md` is a stub. The
+stub asks the installed Akka CLI for the command's instructions, through the
+`akka_sdd_instructions` MCP tool or `akka specify instructions <name>`, and
+follows the file the CLI writes. The instructions and templates are maintained
+in the [akka/cli](https://github.com/akka/cli) repository and ship inside the
+CLI binary, so the text an agent follows matches the CLI that carries it out.
+A change to the instructions is made in akka/cli and needs no marketplace
+release. The stubs need Akka CLI 3.0.87 or later.
+
+`setup.md` stays complete in this repository because it installs the Akka CLI.
+`plugins/akka/templates/` stays for Akka CLI 3.0.86 and earlier, which download
+templates from this repository. Template changes are made in akka/cli.
+
+When the marketplace still has to change:
+- A station command is added, renamed or removed, because each harness reads the command list from the installed plugin.
+- A command's description or hand-offs change, since those drive the slash menu and the suggested next command.
+- /akka:setup changes. It installs the CLI, so it has to work before any CLI exists.
+- The way harnesses start the MCP server changes, for example its flags.
+- A harness is added, or one changes its manifest format.
+- The stub itself changes, which raises the minimum CLI version. That should be rare.
+
 ## Repository layout — one repo, multiple manifests
 
 The repo root carries several manifests side by side so a single source of
