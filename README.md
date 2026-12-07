@@ -134,6 +134,7 @@ A change to the instructions is made in akka/cli and needs no marketplace
 release. The stubs need Akka CLI 3.0.87 or later.
 
 `setup.md` stays complete in this repository because it installs the Akka CLI.
+The CLI carries its own copy of it for the agents that `akka specify init` sets up.
 `plugins/akka/templates/` stays for Akka CLI 3.0.86 and earlier, which download
 templates from this repository. Template changes are made in akka/cli.
 
