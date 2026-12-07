@@ -42,6 +42,23 @@ If a change must reach customers immediately without waiting for the
 scheduled release, cut a release from the current `main` tip and advance
 `stable` as above.
 
+## CLI compatibility
+
+The plugin text tells agents to run `akka` CLI commands. Each marketplace
+release targets one released CLI, recorded in `plugins/akka/cli-version`.
+
+- `python3 bin/check-cli-compat.py` downloads that CLI and checks that every
+  command and flag the plugin text names exists in it. Pass a version, or
+  `--cli PATH` to check an installed binary. The
+  [CLI compatibility](.github/workflows/cli-compat.yml) workflow runs it on
+  pushes to `release/**` and on pull requests into them. A pull request into
+  `main` reports the result without failing.
+- A release is cut from a `release/<x.y>` branch. The branch starts from the
+  newest `main` commit that passes the check for the CLI the release targets.
+- `stable` moves only to a release commit that passes the check.
+- A patch release is a cherry-pick onto its release branch. The branch keeps
+  its `plugins/akka/cli-version` unless the patch targets a newer CLI.
+
 ## Related
 
 - CLI mechanism that consumes `stable`: [cli/docs/specify-staging-channels.md](https://github.com/akka/akka/blob/main/cli/docs/specify-staging-channels.md).
