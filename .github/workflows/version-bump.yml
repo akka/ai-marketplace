@@ -11,6 +11,10 @@ on:
       version:
         description: "Version to set (e.g. v2.5.0 or 2.5.0)"
         required: true
+      base:
+        description: "Branch to bump and release from (e.g. release/2.10)"
+        required: true
+        default: main
 
 permissions:
   contents: write
@@ -22,7 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
         with:
-          ref: main
+          ref: ${{ inputs.base }}
 
       - uses: actions/setup-python@v7.0.0
         with:
@@ -37,7 +41,7 @@ jobs:
           # The default GITHUB_TOKEN can push and open the PR, but the PR
           # won't trigger the `harnesses` workflow. Set `token: ${{ secrets.PAT }}`
           # if you want checks to run on this PR automatically.
-          base: main
+          base: ${{ inputs.base }}
           branch: chore/bump-plugin-versions-${{ inputs.version }}
           delete-branch: true
           title: "chore: bump akka plugin to ${{ inputs.version }}"
@@ -49,17 +53,17 @@ jobs:
             Only the `akka` plugin and its harness descriptors are updated;
             `akka-specify` is intentionally left untouched.
 
-            After merging, cut the tag & release from the resulting `main`
-            commit so the tagged artifact carries the bumped versions, and
+            After merging, cut the tag & release from the resulting
+            `${{ inputs.base }}` commit so the tagged artifact carries the bumped versions, and
             advance the floating `stable` tag so customers on the default
             `--channel stable` pick this release up on their next
             `akka specify init`:
 
             ```sh
-            git switch main && git pull
+            git switch ${{ inputs.base }} && git pull
             gh release create ${{ inputs.version }} \
               --title ${{ inputs.version }} \
-              --target main \
+              --target ${{ inputs.base }} \
               --generate-notes
             git tag -f stable ${{ inputs.version }}
             git push -f origin refs/tags/stable

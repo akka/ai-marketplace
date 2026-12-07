@@ -2,8 +2,11 @@
 
 ## Public release
 
-1. decide the appropriate version
-2. trigger the [version-bump](https://github.com/akka/ai-marketplace/actions/workflows/version-bump.yml) workflow to create a PR
+1. decide the appropriate version and the released CLI it targets, and
+   create `release/<x.y>` from the newest `main` commit that passes the
+   [CLI compatibility](#cli-compatibility) check for that CLI
+2. trigger the [version-bump](https://github.com/akka/ai-marketplace/actions/workflows/version-bump.yml) workflow with that branch as
+   `base` to create a PR
 3. approve and merge that PR
 4. use the shell block shown in the PR to create the GH release **and
    advance the `stable` tag** to point at the released commit
@@ -22,7 +25,8 @@ caller opts into `--channel edge`.
 
 ### The `stable` tag contract
 
-- Always points at the tip of `main` at the moment of a release cut.
+- Always points at a release commit on a `release/<x.y>` branch, and
+  that commit passes the CLI compatibility check.
 - Advanced with `git tag -f stable <sha> && git push -f origin refs/tags/stable`.
   This is one of two places in the repo where a force-push is permitted;
   it is expected for this tag by design.
@@ -39,8 +43,8 @@ exercised end-to-end before it becomes part of a release; `main` is
 where velocity lives, `stable` is where customers live.
 
 If a change must reach customers immediately without waiting for the
-scheduled release, cut a release from the current `main` tip and advance
-`stable` as above.
+scheduled release, cherry-pick it onto the current release branch, cut a
+patch release from it and advance `stable` as above.
 
 ## CLI compatibility
 
