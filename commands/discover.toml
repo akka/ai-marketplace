@@ -18,9 +18,11 @@ match the CLI that carries them out.
    `akka_sdd_instructions` MCP tool with `name` set to `discover` when the tool is
    available; it answers with the path of the instructions file. Otherwise run
    `akka specify instructions discover`, which prints that path.
-2. If neither answers with the path of a file, the Akka CLI is missing or older
-   than 3.0.87. An older CLI prints the `akka specify` help instead of a path.
-   Stop, and tell the user to run `/akka:setup`, which installs or upgrades the
-   Akka CLI.
+2. If `akka` is not on PATH, the Akka CLI is not installed. Stop, and tell the
+   user to run `/akka:setup`, which installs it. If `akka` prints the
+   `akka specify` help instead of a path, the installed CLI is older than
+   3.0.87, because an older CLI answers a command it does not know that way.
+   Stop, and tell the user to run `/akka:setup`, which upgrades it. If `akka`
+   reports an error, show the error to the user and stop.
 3. Read the instructions file and follow it, with the user input above.
 """
