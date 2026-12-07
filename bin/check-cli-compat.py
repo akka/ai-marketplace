@@ -245,8 +245,13 @@ def release_asset(version):
 
 
 def download(url):
-    with urllib.request.urlopen(url, timeout=120) as response:
-        return response.read()
+    try:
+        with urllib.request.urlopen(url, timeout=120) as response:
+            return response.read()
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            sys.exit(f"error: {url} does not exist; the CLI version in plugins/akka/cli-version is not released")
+        sys.exit(f"error: downloading {url} failed with HTTP {e.code}")
 
 
 def fetch_cli(version, dest_dir):
