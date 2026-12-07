@@ -3,8 +3,8 @@ name: CLI compatibility
 # The plugin text tells agents to run akka CLI commands. This job checks that
 # every command and flag it names exists in the released CLI recorded in
 # plugins/akka/cli-version. Pushes to and pull requests into release branches
-# must pass. A pull request into main reports the result without failing,
-# because main may be ahead of the released CLI.
+# must pass. On a pull request into main the check step reports its problems
+# and the job still passes, because main may be ahead of the released CLI.
 
 on:
   pull_request:
@@ -16,9 +16,8 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  cli-compat:
     runs-on: ubuntu-latest
-    continue-on-error: ${{ github.base_ref == 'main' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -27,4 +26,6 @@ jobs:
           python-version: "3.12"
 
       - name: Check plugin commands and flags against the released CLI
+        # On a pull request into main the step's failure is shown and the job passes.
+        continue-on-error: ${{ github.base_ref == 'main' }}
         run: python3 bin/check-cli-compat.py
