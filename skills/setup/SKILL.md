@@ -132,12 +132,14 @@ Verify by executing `mvn --version 2>&1`. Confirm Maven 3.9+.
 
 Execute `akka version 2>&1`.
 
-- If the Akka CLI is present: report *"Akka CLI [version] — already installed"* and skip to Phase 5.
+- If the Akka CLI is present and its version is 3.0.87 or later: report *"Akka CLI [version] — already installed"* and skip to Phase 5.
+- If it is present and older than 3.0.87: upgrade it. The other `/akka:` commands need Akka CLI 3.0.87 or later.
 - If missing: install it.
 
-Install based on the platform:
-- **macOS:** Execute `brew install akka/brew/akka`
-- **Linux/Windows:** Refer the user to https://doc.akka.io/operations/cli/installation.html for download instructions.
+Install or upgrade based on the platform:
+- **macOS:** Execute `brew install akka/brew/akka`, or `brew upgrade akka/brew/akka` to upgrade.
+- **Windows:** Execute `winget install Akka.Cli`, or `winget upgrade Akka.Cli` to upgrade.
+- **Linux:** Refer the user to https://doc.akka.io/operations/cli/installation.html for download instructions.
 
 Verify by executing `akka version`. If this fails, stop and ask the user for guidance.
 

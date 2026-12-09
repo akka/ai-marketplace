@@ -56,7 +56,8 @@ License, reproduced below.
 
 ### Files derived from Diagram Design
 
-- `plugins/akka/harnesses/content/diagram_check.py` — the accessible-SVG
+- `diagram_check.py`, which now ships with the Akka CLI (akka/cli,
+  `internal/sdd/instructions/assets/`) — the accessible-SVG
   contract and the label-mask geometry rule are derived from that project's
   `scripts/self_check.py` and `scripts/verify-geometry.py`. The Akka palette
   check and the connector checks are original to this repository.
