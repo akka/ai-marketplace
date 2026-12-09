@@ -1,0 +1,109 @@
+name: Publish marketplace release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (for example 2.10.0 or v2.10.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: marketplace-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate release inputs
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+            echo "::error::Run this workflow from the main branch."
+            exit 1
+          fi
+          version="${RELEASE_VERSION#v}"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]] ||
+             ! git check-ref-format "refs/tags/v$version"; then
+            echo "::error::Enter a plugin release version such as v2.10.0."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify committed plugin versions
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          bin/set-plugin-versions.sh "$RELEASE_VERSION"
+          changes="$(git status --porcelain)"
+          if [[ -n "$changes" ]]; then
+            echo "::error::Merge the version bump and generated artifacts before publishing."
+            printf '%s\n' "$changes"
+            exit 1
+          fi
+
+      - name: Check CLI compatibility
+        run: python3 bin/check-cli-compat.py
+
+      - name: Create release and advance stable
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          version="${RELEASE_VERSION#v}"
+          tag="v$version"
+          commit="$(git rev-parse HEAD)"
+          stable_ref=refs/tags/stable
+
+          # Keep the remote tag snapshot separate from the tags checkout fetched.
+          git fetch --no-tags origin 'refs/tags/*:refs/release-tags/*'
+          tag_snapshot="refs/release-tags/$tag"
+          stable_snapshot=refs/release-tags/stable
+          stable_oid=
+          if git show-ref --verify --quiet "$stable_snapshot"; then
+            stable_oid="$(git rev-parse "$stable_snapshot")"
+            if ! git merge-base --is-ancestor "$stable_snapshot^{commit}" "$commit"; then
+              echo "::error::Publishing this commit would move stable away from its current history."
+              exit 1
+            fi
+          fi
+
+          tag_exists=false
+          if git show-ref --verify --quiet "$tag_snapshot"; then
+            tag_exists=true
+            tagged_commit="$(git rev-parse "$tag_snapshot^{commit}")"
+            if [[ "$tagged_commit" != "$commit" ]]; then
+              echo "::error::$tag points to $tagged_commit, expected $commit."
+              exit 1
+            fi
+          fi
+
+          if is_draft="$(gh release view "$tag" --json isDraft --jq .isDraft)"; then
+            if [[ "$tag_exists" != true || "$is_draft" != false ]]; then
+              echo "::error::The existing release for $tag must be published and have a matching tag."
+              exit 1
+            fi
+          else
+            if [[ "$tag_exists" != true ]]; then
+              git push origin "$commit:refs/tags/$tag"
+            fi
+            gh release create "$tag" --verify-tag --title "$tag" --generate-notes
+          fi
+
+          # Refuse to overwrite a stable update made since the snapshot.
+          git push --force-with-lease="$stable_ref:$stable_oid" origin "$commit:$stable_ref"

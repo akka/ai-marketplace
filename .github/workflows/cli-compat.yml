@@ -2,15 +2,12 @@ name: CLI compatibility
 
 # The plugin text tells agents to run akka CLI commands. This job checks that
 # every command and flag it names exists in the released CLI recorded in
-# plugins/akka/cli-version. Pushes to and pull requests into release branches
-# must pass. On a pull request into main the check step reports its problems
-# and the job still passes, because main may be ahead of the released CLI.
+# plugins/akka/cli-version. Pull requests into main report compatibility
+# problems without failing because main may be ahead of the released CLI.
 
 on:
   pull_request:
-    branches: [main, "release/**"]
-  push:
-    branches: ["release/**"]
+    branches: [main]
 
 permissions:
   contents: read

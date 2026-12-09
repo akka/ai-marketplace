@@ -1,9 +1,8 @@
 name: Prepare plugin version bump
 
 # Opens a PR that sets every plugin descriptor to the given version via
-# bin/set-plugin-versions.sh. Merge the PR first, then tag & publish the
-# GitHub release from the resulting `main` commit — that way the tagged
-# commit already carries the bumped versions.
+# bin/set-plugin-versions.sh. After merging, publish-release creates the
+# GitHub release and advances `stable` from the resulting `main` commit.
 
 on:
   workflow_dispatch:
@@ -11,10 +10,6 @@ on:
       version:
         description: "Version to set (e.g. v2.5.0 or 2.5.0)"
         required: true
-      base:
-        description: "Branch to bump and release from (e.g. release/2.10)"
-        required: true
-        default: main
 
 permissions:
   contents: write
@@ -26,14 +21,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
         with:
-          ref: ${{ inputs.base }}
+          ref: main
 
       - uses: actions/setup-python@v7.0.0
         with:
           python-version: "3.12"
 
       - name: Set plugin versions
-        run: bin/set-plugin-versions.sh "${{ inputs.version }}"
+        env:
+          VERSION: ${{ inputs.version }}
+        run: bin/set-plugin-versions.sh "$VERSION"
 
       - name: Open PR with version bump
         uses: peter-evans/create-pull-request@v8.1.1
@@ -41,34 +38,23 @@ jobs:
           # The default GITHUB_TOKEN can push and open the PR, but the PR
           # won't trigger the `harnesses` workflow. Set `token: ${{ secrets.PAT }}`
           # if you want checks to run on this PR automatically.
-          base: ${{ inputs.base }}
+          base: main
           branch: chore/bump-plugin-versions-${{ inputs.version }}
           delete-branch: true
           title: "chore: bump akka plugin to ${{ inputs.version }}"
           commit-message: "chore: bump akka plugin to ${{ inputs.version }}"
           body: |
+            🤖
+
             Prepared by `bin/set-plugin-versions.sh` for the upcoming
             **${{ inputs.version }}** release.
 
             Only the `akka` plugin and its harness descriptors are updated;
             `akka-specify` is intentionally left untouched.
 
-            After merging, cut the tag & release from the resulting
-            `${{ inputs.base }}` commit so the tagged artifact carries the bumped versions, and
-            advance the floating `stable` tag so customers on the default
-            `--channel stable` pick this release up on their next
-            `akka specify init`:
+            After merging, run the **Publish marketplace release** workflow
+            from `main` with version `${{ inputs.version }}`. It checks the
+            plugin version and CLI compatibility at the selected commit,
+            creates the GitHub release, and advances the floating `stable` tag.
 
-            ```sh
-            git switch ${{ inputs.base }} && git pull
-            gh release create ${{ inputs.version }} \
-              --title ${{ inputs.version }} \
-              --target ${{ inputs.base }} \
-              --generate-notes
-            git tag -f stable ${{ inputs.version }}
-            git push -f origin refs/tags/stable
-            ```
-
-            The `git push -f` for `refs/tags/stable` is expected — that
-            tag is a floating pointer, not an immutable release marker.
-            See `RELEASING.md` for the full contract.
+            See `RELEASING.md` for the release process and `stable` tag contract.

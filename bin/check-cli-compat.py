@@ -8,9 +8,8 @@ accept. Any problem makes the script exit 1.
 
 The command tree comes from each command's own --help output. A command lists
 its subcommands under "Available Commands"; it takes positional arguments when
-its Usage line names one. Exit status is not used to decide whether a command
-exists, because cobra prints the parent's help and exits 0 for an unknown
-subcommand.
+its Usage line names one. Help must describe the requested command, because
+cobra can print the parent's help and exit 0 for an unknown subcommand.
 
 Usage:
   python3 bin/check-cli-compat.py               version from plugins/akka/cli-version
@@ -78,12 +77,15 @@ def parse_help(text, path):
         for line in sections.get(name, []):
             subcommands.add(line.split()[0])
 
-    takes_args = False
-    for line in sections.get("Usage", []):
-        tokens = line.split()
-        if tokens[: len(path)] == list(path):
-            rest = tokens[len(path):]
-            takes_args = takes_args or any(t not in USAGE_FILLERS for t in rest)
+    usages = [line.split() for line in sections.get("Usage", [])]
+    command_usages = [tokens for tokens in usages if tokens[: len(path)] == list(path)]
+    if not command_usages:
+        sys.exit(f"error: could not read help for {' '.join(path)}: missing matching Usage line")
+    takes_args = any(
+        token not in USAGE_FILLERS
+        for tokens in command_usages
+        for token in tokens[len(path):]
+    )
 
     flags = {}
     for name in ("Flags", "Global Flags", "Additional Flags"):
@@ -111,6 +113,9 @@ class Cli:
             timeout=120,
             env=self._env,
         )
+        if result.returncode:
+            detail = (result.stderr or result.stdout).decode("utf-8", "replace").strip()
+            sys.exit(f"error: akka {' '.join(args)} exited {result.returncode}: {detail}")
         return result.stdout.decode("utf-8", "replace")
 
     def version(self):
@@ -327,6 +332,8 @@ def main():
             sys.exit(f"error: {binary} reports akka {reported!r}, expected {version}")
 
         root_subcommands = cli.node(("akka",)).subcommands
+        if not root_subcommands:
+            sys.exit("error: could not read help for akka: no subcommands listed")
         ignores = load_ignores(ignore_file)
         used_ignores = set()
         errors = []
@@ -380,6 +387,9 @@ def main():
             f"{len(set(errors))} problem(s), {len(used_ignores)} ignored, "
             f"{placeholders} skipped for placeholders, {prose_skipped} outside code spans not checked"
         )
+        if not checked:
+            print("error: no CLI command lines were checked", file=sys.stderr)
+            return 1
         return 1 if errors or stale else 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
