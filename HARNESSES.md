@@ -11,7 +11,7 @@ every harness, so the full Akka toolset is available regardless of command forma
 | Harness | Command |
 |---|---|
 | **Claude Code** | `/plugin marketplace add akka/ai-marketplace@stable` then `/plugin install akka@ai-marketplace` |
-| **Antigravity CLI (`agy`)** | `agy plugin install https://github.com/akka/ai-marketplace` (see README "Version pinning") |
+| **Antigravity CLI (`agy`)** | `agy plugin install https://github.com/akka/ai-marketplace/tree/stable` (see README "Version pinning") |
 | **Codex CLI** | `codex plugin marketplace add akka/ai-marketplace@stable` then `codex plugin add akka@akka-ai-marketplace` (see README "Version pinning") |
 | **Cursor / VS Code Copilot** | `akka specify init --agent cursor` / `--agent vscode-copilot` |
 
