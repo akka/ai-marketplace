@@ -16,12 +16,11 @@ Plugin marketplace for AI-assisted Akka SDK development.
 ### Antigravity (`agy`)
 
 ```bash
-agy plugin install https://github.com/akka/ai-marketplace
+agy plugin install https://github.com/akka/ai-marketplace/tree/stable
 ```
 
-`agy plugin install` does not accept a git-ref pin today, so this command
-installs from the default branch. See the version-pinning section below
-for the gap this introduces and how to work around it.
+The GitHub tree URL pins the install to the `stable` ref. For a fixed release,
+replace `stable` with a release tag such as `vX.Y.Z`.
 
 ### Codex
 
@@ -160,15 +159,17 @@ The canonical location for the `/akka:setup` skill is
 [`skills/setup/SKILL.md`](skills/setup/SKILL.md). `akka.ai/setup` aliases
 this path, so link to the repo file rather than copying the content.
 
-## Version pinning — install pins to `@stable` where the harness supports it
+## Version pinning
 
-Where a harness's install command accepts a git ref, this README and
-every downstream install command pin to `stable` (a floating pointer
-advanced on each release cut) or a specific `vX.Y.Z` tag:
+Install from `stable` (the floating tag advanced on each release cut) or a
+specific `vX.Y.Z` release tag. Claude Code and Codex use `@<ref>`; Antigravity
+uses a GitHub tree URL with the ref:
 
 ```
 akka/ai-marketplace@stable
 akka/ai-marketplace@vX.Y.Z
+https://github.com/akka/ai-marketplace/tree/stable
+https://github.com/akka/ai-marketplace/tree/vX.Y.Z
 ```
 
 `main` moves ahead of what has been validated end-to-end, so an install
@@ -179,10 +180,9 @@ contract are in [RELEASING.md](RELEASING.md); the CLI mechanism that
 consumes them (`akka specify init --channel stable` vs `--channel edge`)
 is documented in the Akka CLI docs.
 
-**Harnesses whose installers do not yet support git-ref pinning.**
-`agy plugin install` accepts a URL but not a `@ref`, so it installs from the
-default branch today. Treat that install as a "when `main` is safe" path —
-release cadence is the mitigation, not per-install pinning.
+Antigravity resolves refs from GitHub tree URLs when installing GitHub plugins.
+Use the `tree/<ref>` form above instead of the unpinned repository URL, which
+resolves from the default branch.
 
 ## Attribution
 
