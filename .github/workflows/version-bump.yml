@@ -44,8 +44,6 @@ jobs:
           title: "chore: bump akka plugin to ${{ inputs.version }}"
           commit-message: "chore: bump akka plugin to ${{ inputs.version }}"
           body: |
-            🤖
-
             Prepared by `bin/set-plugin-versions.sh` for the upcoming
             **${{ inputs.version }}** release.
 
