@@ -137,7 +137,8 @@ Execute `akka version 2>&1`.
 
 Install based on the platform:
 - **macOS:** Execute `brew install akka/brew/akka`
-- **Linux/Windows:** Refer the user to https://doc.akka.io/operations/cli/installation.html for download instructions.
+- **Linux:** Execute `mkdir -p "$HOME/.local/bin"`, then `curl -sL https://doc.akka.io/install-cli.sh | bash -s -- --prefix="$HOME/.local/bin" --yes`. The script's default directory, `/usr/local/bin`, is not writable without `sudo` on most systems, and without `--yes` the script waits for an answer on a terminal. If the script warns that the directory is not in `$PATH`, run `akka` as `"$HOME/.local/bin/akka"` for the rest of setup. Tell the user to add `export PATH="$HOME/.local/bin:$PATH"` to their shell profile and to restart the AI coding agent from a new shell, so the Akka MCP server can find the CLI.
+- **Windows:** Refer the user to https://doc.akka.io/getting-started/install-cli.html for download instructions.
 
 Verify by executing `akka version`. If this fails, stop and ask the user for guidance.
 
@@ -198,7 +199,7 @@ If the user defers: record it as skipped and continue.
    If the command fails with an unrecognized flag error, the CLI is too old. Tell the user:
    *"Your Akka CLI does not support the `--skip-commands` flag. Please upgrade:
    `brew upgrade akka/brew/akka` (macOS) or download from
-   https://doc.akka.io/operations/cli/installation.html"*
+   https://doc.akka.io/getting-started/install-cli.html"*
 
 3. **Git init:** If git is not already initialized, execute `git init`, `git add .`, `git commit -m "Initial Akka project setup via /akka:setup"`.
 

@@ -45,7 +45,7 @@ use `$akka:specify` in Codex.
 
 If you're using Cursor, Windsurf, VS Code Copilot, or another AI coding agent — or
 prefer to set up manually — use the
-[Akka CLI](https://doc.akka.io/operations/cli/installation.html):
+[Akka CLI](https://doc.akka.io/getting-started/install-cli.html):
 
 ```bash
 # Install the Akka CLI (see link above for all platform)
