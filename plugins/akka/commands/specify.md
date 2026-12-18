@@ -36,7 +36,7 @@ marked **Idea record**, and open no run.
 it is available: it answers `{ console, idea, station, run, spec, topic,
 questions, sentBack }`, and `console: true` means the console started this command. Only
 without that tool, the console started it when `AKKA_RUN_ID` is set in its
-environment, or when the command has no shell to run the akka CLI in. The
+environment. The
 console has already opened the run and enforced the rules for it, so in a
 console run the run is open from the first step: its id is the `run`
 `akka_run_context` answered. Any stop before the normal close, such as a
@@ -59,6 +59,12 @@ console moves the idea on. A run with no shell for the akka CLI that
 no record: open no run, ask nothing about ideas or lanes, and carry the command
 out as before the idea record, skipping every step marked **Idea record**.
 
+**Asking a person.** Outside a console run, ask each question this command
+would put to a person with the harness's question tool (`AskUserQuestion` in
+Claude Code, its equivalent in Codex or Copilot): one question per call, with the
+recommended answer as the first option. Only where the harness has no such tool,
+ask one question per message in plain text, never a list of questions.
+
 **Idea record: decisions the agent makes.** In a console run, the idea's
 decisions are the agent's when `akka_run_context` answers `decisions: agent`,
 and a person's when it answers `decisions: person`. Only where
@@ -76,8 +82,9 @@ that one decision with a person, handled as this command handles a person's
 decision, and the command goes on with its other decisions. A decision in
 `akka_run_context`'s `agentDecisions` whose `reversed` is set is not made again:
 follow the reversal's `note`. When the decisions are a person's, or
-`akka_run_decide` is not available, this paragraph does not apply, and on a
-laptop run the person decides.
+`akka_run_decide` is not available, this paragraph does not apply. Outside a
+console run it never applies: never call `akka_run_decide`, and ask the person
+(see *Asking a person*).
 
 **Idea record: a station sent back to.** When `akka_run_context` answers
 `sentBack` (`{ from, reason, by, at }`), the idea was sent back to this station
@@ -298,7 +305,7 @@ Given that feature description, do this:
 
 9. **Idea record: close the run.** If a run was opened, call the `akka_run_close` MCP tool with `run` set to its id, `outcome: ok`, and `outputs` set to SPEC_FILE and `FEATURE_DIR/checklists/requirements.md` as project-relative paths. Where the tool is not available, run `akka specify run close --run <id> --outcome ok` with one `--file <path>` for each output. On an error, print its message; the spec already written stands. After the close, read git's status of `.akka/record/`: in a console run, call the `akka_git_status` MCP tool and take the files it lists under `.akka/record/`; otherwise run `git status --porcelain -- .akka/record/`. End the final message with one line naming those files, such as "Record files to commit with your work: .akka/record/<id>/…". This command does not commit the record. When git is not available, the line says the record is in `.akka/record/<id>/`.
 
-10. **Idea record: end waiting for the owner's approval.** In a console run whose decisions are the agent's (see *Idea record: decisions the agent makes*), the agent approves the spec instead: before the close in step 9, call `akka_run_decide` with `decision: approve-spec`, `subject` set to FEATURE_DIR's folder name under `specs/` (`003-user-auth`), and `reason` saying in one line why the spec is ready for the next station. The approval counts once the run ends ok. Say that the agent approved the spec, name the next command and stop. A refusal leaves the approval with the owner, as below. Otherwise, when a run was opened, the spec now waits for the owner's approval before the next station runs, in either mode. Say so, and say how to give it: on the idea in the console's Ideas page, or `akka specify idea approve <idea> spec`, where `<idea>` is the idea the run start returned. Do not carry out `/akka:plan` or any later station. Name the next command for after the approval (`/akka:clarify` or `/akka:plan`) and stop. Without a run, name the next command and stop.
+10. **Idea record: end waiting for the owner's approval.** In a console run whose decisions are the agent's (see *Idea record: decisions the agent makes*), the agent approves the spec instead: before the close in step 9, call `akka_run_decide` with `decision: approve-spec`, `subject` set to FEATURE_DIR's folder name under `specs/` (`003-user-auth`), and `reason` saying in one line why the spec is ready for the next station. The approval counts once the run ends ok. Say that the agent approved the spec, name the next command and stop. A refusal leaves the approval with the owner, as below. Otherwise, in a terminal run that opened a run, ask the person "Approve the spec?" with the question tool (see *Asking a person*). On yes, record it with `akka specify idea approve <idea> spec`, where `<idea>` is the idea the run start returned, and carry on to the next station (`/akka:clarify` or `/akka:plan`). On no, ask what to change, and make that change by running this command again. When the CLI refuses the approval (in Enforced mode only the idea's owner approves), print the refusal and stop as a console run does. In a console run, or when the approval was refused, the spec now waits for the owner's approval before the next station runs, in either mode. Say so, and say how to give it: on the idea in the console's Ideas page, or `akka specify idea approve <idea> spec`, where `<idea>` is the idea the run start returned. Do not carry out `/akka:plan` or any later station. Name the next command for after the approval (`/akka:clarify` or `/akka:plan`) and stop. Without a run, name the next command and stop.
 
 11. **On a run that keeps no record (a CLI that predates the idea record, or no shell with `console: false`), the next step depends on the mode, exactly as before the idea record.** Run `akka specify mode` and read it.
 
@@ -427,7 +434,7 @@ Before finishing a turn (and always before ship), for each check attempt to cons
 
 ### 4. Report plainly
 
-After any feedback, call `akka_ec_conform`, then present `akka_ec_summary` to the user **verbatim** — it is the plain outcome (decisions needed / building / ready). Do NOT restate internal condition ids, check keys, or the words "auditor" / "coverage gate" / "adequacy review". Offer *"say 'show details' for the full checklist"* for the manifest.
+After any feedback, call `akka_ec_conform`, then present `akka_ec_summary` to the user **verbatim** — it is the plain outcome (decisions needed / building / ready). Do NOT restate internal condition ids, check keys, or the words "auditor" / "coverage gate" / "adequacy review". Offer *"say 'show details' for the full checklist"* for the manifest. In a terminal run, then ask each item the summary lists as a decision needed, one at a time with the question tool (see *Asking a person*), and act on each answer as step 1 classifies it.
 
 ### Routing and mode
 
@@ -464,4 +471,4 @@ Generation runs in the assistant; the engine detects the surfaces, verifies dete
 - [ ] Completion was reported with spec file path and checklist results.
 - [ ] With the idea record, the run was opened before the spec folder was created, against a new idea started with `--spec` or the continued topic's idea linked to the spec, and closed with `akka_run_close` naming the spec and its checklist; or the CLI was reported as predating the idea record.
 - [ ] In a console run whose decisions are the agent's, the agent approved the spec with `akka_run_decide` (`approve-spec`, the spec's folder as `subject`, and a reason) before the close, or the refusal left it with the owner; questions it would have asked were answered with `decision: answer`.
-- [ ] With a run, the command ended waiting for the owner's approval of the spec, with no later station carried out and the next command named. With a CLI that predates the idea record, the mode was read and the next step matched it: a recommendation in À la carte, and the sequence carried out here in Enforced, with no command named that the gate would refuse.
+- [ ] With a run in a terminal, the person was asked "Approve the spec?" and a yes was recorded with `akka specify idea approve`. Otherwise, with a run, the command ended waiting for the owner's approval of the spec, with no later station carried out and the next command named. With a CLI that predates the idea record, the mode was read and the next step matched it: a recommendation in À la carte, and the sequence carried out here in Enforced, with no command named that the gate would refuse.

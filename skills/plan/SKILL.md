@@ -19,7 +19,7 @@ marked **Idea record**, and open no run.
 it is available: it answers `{ console, idea, station, run, spec, topic,
 questions, sentBack }`, and `console: true` means the console started this command. Only
 without that tool, the console started it when `AKKA_RUN_ID` is set in its
-environment, or when the command has no shell to run the akka CLI in. The
+environment. The
 console has already opened the run and enforced the rules for it, so in a
 console run the run is open from the first step: its id is the `run`
 `akka_run_context` answered. Any stop before the normal close, such as a
@@ -42,6 +42,12 @@ console moves the idea on. A run with no shell for the akka CLI that
 no record: open no run, ask nothing about ideas or lanes, and carry the command
 out as before the idea record, skipping every step marked **Idea record**.
 
+**Asking a person.** Outside a console run, ask each question this command
+would put to a person with the harness's question tool (`AskUserQuestion` in
+Claude Code, its equivalent in Codex or Copilot): one question per call, with the
+recommended answer as the first option. Only where the harness has no such tool,
+ask one question per message in plain text, never a list of questions.
+
 **Idea record: decisions the agent makes.** In a console run, the idea's
 decisions are the agent's when `akka_run_context` answers `decisions: agent`,
 and a person's when it answers `decisions: person`. Only where
@@ -59,8 +65,9 @@ that one decision with a person, handled as this command handles a person's
 decision, and the command goes on with its other decisions. A decision in
 `akka_run_context`'s `agentDecisions` whose `reversed` is set is not made again:
 follow the reversal's `note`. When the decisions are a person's, or
-`akka_run_decide` is not available, this paragraph does not apply, and on a
-laptop run the person decides.
+`akka_run_decide` is not available, this paragraph does not apply. Outside a
+console run it never applies: never call `akka_run_decide`, and ask the person
+(see *Asking a person*).
 
 **Idea record: a station sent back to.** When `akka_run_context` answers
 `sentBack` (`{ from, reason, by, at }`), the idea was sent back to this station
@@ -227,7 +234,7 @@ Phase 2 is required when the project has a `discovery/` folder. Without one, it 
 
 3. **Baseline** → measured values of what is true today, one bullet per metric: `- <metric>: <value> | method: <how measured> | source: <finding or probe result>`.
    - Take values from discovery findings or `.akka/discovery/timing.json`. Never write a value nobody measured; put it under Metrics and Targets with how and before which phase it will be measured.
-   - In a project with a `discovery/` folder, if the spec header reads `**Modernization**: yes`, the Baseline section needs at least one measured value before the plan is complete. If none exists, stop and ask the user how the current system can be measured (`/akka:discover <topic> system` with the timing probe is one way).
+   - In a project with a `discovery/` folder, if the spec header reads `**Modernization**: yes`, the Baseline section needs at least one measured value before the plan is complete. If none exists, stop and ask the user (see *Asking a person*) how the current system can be measured (`/akka:discover <topic> system` with the timing probe is one way).
    - Otherwise write `none: <what was checked>` when there is nothing to compare against.
 
 4. **Metrics and Targets** → each target names the success criterion (SC-nnn) or finding it serves, and how it will be measured.
@@ -239,9 +246,9 @@ Phase 2 is required when the project has a `discovery/` folder. Without one, it 
    - Cost, speed and accuracy are stated relative to the other tiers (lowest, medium, highest). Do not quote prices unless the user gave them.
    - Under the table, write the downgrade rule (at 85% of the plan's allowance every sub-agent moves one tier down; the main session is not changed by the AI) and its exceptions, then a rough estimate by phase.
    - No subheadings inside this section.
-   - If the project has a `discovery/` folder and `.akka/models.md` does not exist, ask the user whether to create it from this plan's choices. If yes, call `akka_sdd_get_template` with template_name="models" and write `.akka/models.md`. If the CLI answers that the template is unknown, say plainly that this CLI does not provide the `models` template and that `.akka/models.md` was not created.
+   - If the project has a `discovery/` folder and `.akka/models.md` does not exist, ask the user (see *Asking a person*) whether to create it from this plan's choices. If yes, call `akka_sdd_get_template` with template_name="models" and write `.akka/models.md`. If the CLI answers that the template is unknown, say plainly that this CLI does not provide the `models` template and that `.akka/models.md` was not created.
 
-6. **Decisions Log** → one row for every choice that changes the plan: every Decisions Raised item in each `understanding.md` under `discovery/`, every Decisions to Force finding in each `behaviour.md` under `discovery/`, and every close call made in this plan. Each row has a recommendation with its reason, an owner (a role), and a status of open, decided with the date, or dropped. Never mark a decision decided unless the user made it. A row decided in the console has the status `decided <date> by <login>: <answer>`: the person named there decided it for its owner. Keep that row, its owner and its status as written, never reopen it, and make the plan follow the answer.
+6. **Decisions Log** → one row for every choice that changes the plan: every Decisions Raised item in each `understanding.md` under `discovery/`, every Decisions to Force finding in each `behaviour.md` under `discovery/`, and every close call made in this plan. Each row has a recommendation with its reason, an owner (a role), and a status of open, decided with the date, or dropped. Never mark a decision decided unless the user made it. In a terminal run, ask the person each open item before writing its row (see *Asking a person*), the recommendation as the first option, and write their answer as `decided <date>`; only an item they leave unanswered, or one whose owner is someone else, stays open. A row decided in the console has the status `decided <date> by <login>: <answer>`: the person named there decided it for its owner. Keep that row, its owner and its status as written, never reopen it, and make the plan follow the answer.
 
 **Output**: Delivery Phases, Review Gates, Baseline, Metrics and Targets, Model Plan and Decisions Log in plan.md
 

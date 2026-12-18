@@ -54,8 +54,8 @@ bypass.
    run. Call the `akka_run_context` MCP tool first when it is available: it
    answers `{ console, idea, station, run, spec, topic, questions }`, and
    `console: true` means the console started this command. Only without that
-   tool, the console started it when `AKKA_RUN_ID` is set in its environment, or
-   when the command has no shell to run the akka CLI in. The console has already
+   tool, the console started it when `AKKA_RUN_ID` is set in its environment.
+   The console has already
    opened the run and enforced the rules for it, so in a console run the run is
    open from the first step: its id is the `run` `akka_run_context` answered.
    Any stop before the normal close, such as a mode-check refusal, a missing
@@ -77,7 +77,12 @@ bypass.
    shell for the akka CLI that `akka_run_context` answers `console: false` for
    is not a console run and keeps no record: open no run, ask nothing about
    ideas or lanes, and carry the command out as before the idea record, skipping
-   every step marked **Idea record**. On a laptop run, find the feature this
+   every step marked **Idea record**. Outside a console run, ask each question
+   this command would put to a person with the harness's question tool
+   (`AskUserQuestion` in Claude Code, its equivalent in Codex or Copilot): one
+   question per call, with the recommended answer as the first option; only where
+   the harness has no such tool, ask one question per message in plain text,
+   never a list of questions. On a laptop run, find the feature this
    command works on first: the feature the user input names; otherwise call
    `akka_sdd_list_specs` and take the only feature, or the one whose folder name
    is the current branch's, and ask which when that leaves several. Its idea is
@@ -134,7 +139,7 @@ bypass.
    - Writes a conformance receipt recording which target was shipped, what was
      verified, and any conditions that remained `open` with their reasons.
 
-   **Confirm before the steps run.** When the CLI listed ship steps, show the person the listing and ask whether to run them. Only after a yes, run `akka specify ship <target> --execute`, with the same `--idea <id>` as the dry run when it passed one: it runs the steps in order and records the shipped event. Without a yes, no step runs; close the run as step 5 says with `stopped`. In a console run there is no person to answer in the terminal: close the run `waiting` with `question` set to "Run the listed ship steps for <target>?" (`--outcome waiting --question "<question>"` on the CLI), and leave the answer to the console. The re-run reads the answer from `akka_run_context`'s `questions`: a yes runs `--execute`, and any other answer closes `stopped`.
+   **Confirm before the steps run.** When the CLI listed ship steps, show the person the listing and ask whether to run them, with the question tool (see step 2). Only after a yes, run `akka specify ship <target> --execute`, with the same `--idea <id>` as the dry run when it passed one: it runs the steps in order and records the shipped event. Without a yes, no step runs; close the run as step 5 says with `stopped`. In a console run there is no person to answer in the terminal: close the run `waiting` with `question` set to "Run the listed ship steps for <target>?" (`--outcome waiting --question "<question>"` on the CLI), and leave the answer to the console. The re-run reads the answer from `akka_run_context`'s `questions`: a yes runs `--execute`, and any other answer closes `stopped`.
 
 4. **Report plainly.** Present the CLI output. Do not restate internal condition
    ids, check keys, or the words "auditor" / "coverage gate" / "adequacy review".
