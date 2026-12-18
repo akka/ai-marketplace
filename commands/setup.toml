@@ -230,7 +230,7 @@ Verify by executing `ls akka-context/ | wc -l`. Should show ~161 files. If empty
 Execute these checks:
 - `[ -n "$ANTHROPIC_API_KEY" ] && echo "set" || echo "not set"`
 - `[ -n "$OPENAI_API_KEY" ] && echo "set" || echo "not set"`
-- `[ -n "$GOOGLE_AI_API_KEY" ] && echo "set" || echo "not set"`
+- `[ -n "$GOOGLE_AI_GEMINI_API_KEY" ] && echo "set" || echo "not set"`
 
 Inform the user: *"AI API keys are needed if your service calls external LLM providers (e.g. Anthropic, OpenAI, Google AI). Skip this if your service doesn't make LLM calls."*
 
