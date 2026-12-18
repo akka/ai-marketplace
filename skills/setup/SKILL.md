@@ -16,6 +16,10 @@ verbatim and stop. Do not continue, and do not work around it. The one exception
 is a CLI that rejects `--allows` as an unknown flag: it predates the mode check
 (older than 3.0.74), so say so and continue without the check.
 
+On Linux, Phase 4 installs the CLI into `$HOME/.local/bin`, which may not be on PATH.
+When `akka` is not on PATH and `$HOME/.local/bin/akka` exists, the CLI is present:
+run the check as `"$HOME/.local/bin/akka" specify mode --allows setup`.
+
 Re-running setup would change the ground the conditions were verified against, so
 under enforcement it is refused to the engine as well. `--as-engine` does not
 lift this one.
@@ -132,12 +136,15 @@ Verify by executing `mvn --version 2>&1`. Confirm Maven 3.9+.
 
 Execute `akka version 2>&1`.
 
+On Linux this phase installs the CLI into `$HOME/.local/bin`, which may not be in `$PATH`. Whenever the shell does not find `akka` and `"$HOME/.local/bin/akka" version` prints a version, the CLI is installed. Write `"$HOME/.local/bin/akka"` wherever this command says `akka`, in this phase and in every later one, and continue with setup. The final summary tells the user what to change.
+
 - If the Akka CLI is present: report *"Akka CLI [version] — already installed"* and skip to Phase 5.
 - If missing: install it.
 
 Install based on the platform:
 - **macOS:** Execute `brew install akka/brew/akka`
-- **Linux/Windows:** Refer the user to https://doc.akka.io/operations/cli/installation.html for download instructions.
+- **Linux:** Execute `mkdir -p "$HOME/.local/bin"`, then `curl -sL https://doc.akka.io/install-cli.sh | bash -s -- --prefix="$HOME/.local/bin" --yes`. The script's default directory, `/usr/local/bin`, is not writable without `sudo` on most systems, and without `--yes` the script waits for an answer on a terminal.
+- **Windows:** Refer the user to https://doc.akka.io/getting-started/install-cli.html for download instructions.
 
 Verify by executing `akka version`. If this fails, stop and ask the user for guidance.
 
@@ -198,7 +205,7 @@ If the user defers: record it as skipped and continue.
    If the command fails with an unrecognized flag error, the CLI is too old. Tell the user:
    *"Your Akka CLI does not support the `--skip-commands` flag. Please upgrade:
    `brew upgrade akka/brew/akka` (macOS) or download from
-   https://doc.akka.io/operations/cli/installation.html"*
+   https://doc.akka.io/getting-started/install-cli.html"*
 
 3. **Git init:** If git is not already initialized, execute `git init`, `git add .`, `git commit -m "Initial Akka project setup via /akka:setup"`.
 
@@ -227,7 +234,7 @@ Verify by executing `ls akka-context/ | wc -l`. Should show ~161 files. If empty
 Execute these checks:
 - `[ -n "$ANTHROPIC_API_KEY" ] && echo "set" || echo "not set"`
 - `[ -n "$OPENAI_API_KEY" ] && echo "set" || echo "not set"`
-- `[ -n "$GOOGLE_AI_API_KEY" ] && echo "set" || echo "not set"`
+- `[ -n "$GOOGLE_AI_GEMINI_API_KEY" ] && echo "set" || echo "not set"`
 
 Inform the user: *"AI API keys are needed if your service calls external LLM providers (e.g. Anthropic, OpenAI, Google AI). Skip this if your service doesn't make LLM calls."*
 
@@ -300,6 +307,12 @@ context. After restarting, the Akka MCP tools will be available.
 
 Ready to go! After restarting, run /akka:specify to start building your first feature.
 ```
+
+If the shell found the CLI only at `$HOME/.local/bin/akka`, add this to the summary:
+*"The Akka CLI is in `$HOME/.local/bin`, which is not in your `PATH`. Add
+`export PATH="$HOME/.local/bin:$PATH"` to your shell profile and open a new terminal
+before you restart. The Akka MCP server starts the CLI by name, so it cannot start
+until then."*
 
 ---
 
