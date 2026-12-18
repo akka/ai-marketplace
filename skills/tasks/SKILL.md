@@ -144,6 +144,7 @@ the work's normal end.
    - If data-model.md exists: Extract entities and map to user stories
    - If contracts/ exists: Map interface contracts to user stories
    - If research.md exists: Extract decisions for setup tasks
+   - If spec.md names a compliance brief (`**Compliance brief**: …`) and the file exists: for every refinement the spec cites (`[R-<n>]`), add test tasks for its acceptance criteria and tasks that produce what it lists under Evidence, in the story that delivers it, and name the refinement in the task (`… for R-2`). Without a brief, skip this.
    - Generate tasks organized by user story (see Task Generation Rules below)
    - Generate dependency graph showing user story completion order
    - Create parallel execution examples per user story
@@ -265,6 +266,8 @@ Every task MUST strictly follow this format:
 - **Final Group**: Polish & Cross-Cutting Concerns
 
 ## Done When
+
+- [ ] Where spec.md names a compliance brief, every cited refinement has test tasks for its acceptance criteria and tasks for its Evidence, each naming the refinement.
 
 - [ ] `FEATURE_DIR/tasks.md` was written using the template returned by `akka_sdd_get_template` (or the built-in fallback if the template call returned empty).
 - [ ] Group structure is Group 1 Setup, Group 2 Foundational, Group 3+ one group per user story in priority order, and a Final Polish group.

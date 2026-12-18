@@ -137,6 +137,8 @@ the work's normal end.
 
 2. **Load context**: Read FEATURE_SPEC and `akka_sdd_constitution`. First fold in answered markers: for each `[NEEDS CLARIFICATION]` marker with a recorded `- Q: … → A: …` answer under `## Clarifications`, integrate the answer into the spec as `/akka:clarify` does and remove the marker. Then, if the spec contains unresolved [NEEDS CLARIFICATION] markers for policy decisions (thresholds, access permissions, retention, sensitive-data rules, approvals), report them, recommend `/akka:clarify`, and stop; do not decide them through research. Load IMPL_PLAN template (already copied). If the project has a `discovery/` folder, read, in each topic folder `discovery/<topic>/` and at the `discovery/` root, `understanding.md` (its Decisions Raised), `behaviour.md` and `system-map.md` (measured figures and Decisions to Force) and `mocks/index.md` (review artifacts), and list the files read on the plan's **Discovery** line. If `.akka/models.md` exists, read it. If FEATURE_DIR/plan.md already exists, read its Decisions Log before writing anything: a row whose status reads `decided <date> by <login>: <answer>` is settled, every section of the new plan (Phase 0 and Phase 1 included) follows its answer, and the row is carried into the new plan unchanged.
 
+   If the spec names a compliance brief in its header (`**Compliance brief**: …`), read that brief; without one, skip this and say nothing about briefs. Read only the refinements the spec cites (`[R-<n>]`). The brief is decided: do not change what it requires. When the design cannot meet a refinement, or a refinement turns out unclear or wrong for this system, add it to the spec's `## Questions for compliance` section as /akka:specify describes, plan the rest, and name in the report the person in the brief's `lockedBy` to ask; the answer comes as a new brief. When the brief's file is missing, say so in one line and plan from the spec alone.
+
 3. **Execute plan workflow**: Follow the structure in IMPL_PLAN template to:
    - Fill Technical Context (mark unknowns as "NEEDS CLARIFICATION")
    - If the spec involves agents or model-generated behavior: check the project's installed Akka SDK version and its local documentation before choosing guardrail, classifier, sanitizer, evaluator, or identity mechanisms. Do not assume features newer than that version and do not upgrade the Akka SDK implicitly; if a required feature needs a newer version, record the upgrade as an explicit decision in research.md.
@@ -182,6 +184,8 @@ the work's normal end.
 
 **Output**: research.md with all NEEDS CLARIFICATION resolved
 
+**Compliance brief.** For each cited refinement, record in `research.md` how the design meets it: the refinement's **Suggestion from Akka** is the starting point (its Akka feature, settings and whether it needs configuration or code). Check the suggestion against `akka-context/` for the SDK version in use, and record a decision that departs from it with the reason. A refinement with "No Akka feature found" is designed like any other requirement.
+
 ### Phase 1: Design & Contracts
 
 **Prerequisites:** `research.md` complete
@@ -222,6 +226,8 @@ Phase 2 is required when the project has a `discovery/` folder. Without one, it 
    - Write the critical path, and which phases can run at the same time.
    - Only delivery phases use headings that begin with "Phase". The model plan and the exit conditions read every such heading in plan.md as a phase.
 
+   Where the spec cites a compliance brief: every cited refinement's acceptance criteria are met by the acceptance test of some phase, and the phase that delivers it produces what the refinement lists under Evidence.
+
 2. **Review Gates** → for each phase that must not start until a named person has approved something (a screen mock, a data model, a storyboard, a cutover plan), add a gate row: its id `G-<n>`, the phase it holds, what is reviewed, the Artifact (for a mock, the screen's id; otherwise the reviewed file's path from the project's root), the person or role who approves it, and its Kind (`mock`, `data-model`, `storyboard` or `cutover-plan`). In a project with a `discovery/` folder, if the spec header reads `**User Interface**: yes`, at least one `mock` gate reviews a mock before the first phase that builds the interface. If the idea has no mock of that screen yet (`akka_run_context`'s `mocks` in a console run, `akka specify idea mock list <idea> --json` in a terminal run), say so in the report.
    - **Idea record: declare the gates.** Once plan.md is written, declare each row in the idea's record. In a console run, call the `akka_idea_gate_declare` MCP tool with `run` set to the run `akka_run_context` answered, `gate`, `phase` (the n of Phase <n>), `kind`, `what`, `approver`, and `screen` for a mock gate or `artifact` otherwise. In a terminal run, run `akka specify idea gate declare <idea> <gate> --phase <n> --kind <kind> --what "<what>" --approver "<approver>"` with `--screen <screen>` or `--artifact <path>`. Print a refusal and go on with the other rows. With no idea, declare nothing and say so in the report. A person approves each gate in the console or with `akka specify idea gate approve <idea> <gate> --version <n>`, where `<n>` is the version the gate's wait names, and a mock gate opens when its mock is accepted; this command never approves a gate.
 
@@ -251,6 +257,8 @@ Phase 2 is required when the project has a `discovery/` folder. Without one, it 
 - ERROR on gate failures or unresolved clarifications
 
 ## Done When
+
+- [ ] Where the spec names a compliance brief, `research.md` records for every cited refinement how the design meets it, starting from its Suggestion from Akka, and each refinement's acceptance criteria and Evidence are covered by a delivery phase; where it names none, nothing was said about briefs.
 
 - [ ] FEATURE_DIR, FEATURE_SPEC, and the plan template were resolved via `akka_sdd_list_specs` and `akka_sdd_get_template`.
 - [ ] Technical Context is filled with concrete values; any remaining unknowns are explicitly marked `NEEDS CLARIFICATION`.
