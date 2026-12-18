@@ -28,6 +28,10 @@ verbatim and stop. Do not continue, and do not work around it. The one exception
 is a CLI that rejects `--allows` as an unknown flag: it predates the mode check
 (older than 3.0.74), so say so and continue without the check.
 
+On Linux, Phase 4 installs the CLI into `$HOME/.local/bin`, which may not be on PATH.
+When `akka` is not on PATH and `$HOME/.local/bin/akka` exists, the CLI is present:
+run the check as `"$HOME/.local/bin/akka" specify mode --allows setup`.
+
 Re-running setup would change the ground the conditions were verified against, so
 under enforcement it is refused to the engine as well. `--as-engine` does not
 lift this one.
@@ -144,6 +148,8 @@ Verify by executing `mvn --version 2>&1`. Confirm Maven 3.9+.
 
 Execute `akka version 2>&1`.
 
+On Linux this phase installs the CLI into `$HOME/.local/bin`, which may not be in `$PATH`. Whenever the shell does not find `akka` and `"$HOME/.local/bin/akka" version` prints a version, the CLI is installed. Write `"$HOME/.local/bin/akka"` wherever this command says `akka`, in this phase and in every later one, and continue with setup. The final summary tells the user what to change.
+
 - If the Akka CLI is present: report *"Akka CLI [version] — already installed"* and skip to Phase 5.
 - If missing: install it.
 
@@ -151,8 +157,6 @@ Install based on the platform:
 - **macOS:** Execute `brew install akka/brew/akka`
 - **Linux:** Execute `mkdir -p "$HOME/.local/bin"`, then `curl -sL https://doc.akka.io/install-cli.sh | bash -s -- --prefix="$HOME/.local/bin" --yes`. The script's default directory, `/usr/local/bin`, is not writable without `sudo` on most systems, and without `--yes` the script waits for an answer on a terminal.
 - **Windows:** Refer the user to https://doc.akka.io/getting-started/install-cli.html for download instructions.
-
-On Linux, if the install script warns that `$HOME/.local/bin` is not in `$PATH`, the shell cannot find `akka` by name yet. Write `"$HOME/.local/bin/akka"` wherever the rest of this phase and the phases that follow say `akka`, and continue with setup. The final summary tells the user what to change.
 
 Verify by executing `akka version`. If this fails, stop and ask the user for guidance.
 
@@ -316,7 +320,7 @@ context. After restarting, the Akka MCP tools will be available.
 Ready to go! After restarting, run /akka:specify to start building your first feature.
 ```
 
-If Phase 4 found that `$HOME/.local/bin` is not in `$PATH`, add this to the summary:
+If the shell found the CLI only at `$HOME/.local/bin/akka`, add this to the summary:
 *"The Akka CLI is in `$HOME/.local/bin`, which is not in your `PATH`. Add
 `export PATH="$HOME/.local/bin:$PATH"` to your shell profile and open a new terminal
 before you restart. The Akka MCP server starts the CLI by name, so it cannot start
