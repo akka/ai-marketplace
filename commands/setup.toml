@@ -139,8 +139,10 @@ Execute `akka version 2>&1`.
 
 Install based on the platform:
 - **macOS:** Execute `brew install akka/brew/akka`
-- **Linux:** Execute `mkdir -p "$HOME/.local/bin"`, then `curl -sL https://doc.akka.io/install-cli.sh | bash -s -- --prefix="$HOME/.local/bin" --yes`. The script's default directory, `/usr/local/bin`, is not writable without `sudo` on most systems, and without `--yes` the script waits for an answer on a terminal. If the script warns that the directory is not in `$PATH`, run `akka` as `"$HOME/.local/bin/akka"` for the rest of setup. Tell the user to add `export PATH="$HOME/.local/bin:$PATH"` to their shell profile and to restart the AI coding agent from a new shell, so the Akka MCP server can find the CLI.
+- **Linux:** Execute `mkdir -p "$HOME/.local/bin"`, then `curl -sL https://doc.akka.io/install-cli.sh | bash -s -- --prefix="$HOME/.local/bin" --yes`. The script's default directory, `/usr/local/bin`, is not writable without `sudo` on most systems, and without `--yes` the script waits for an answer on a terminal.
 - **Windows:** Refer the user to https://doc.akka.io/getting-started/install-cli.html for download instructions.
+
+On Linux, if the install script warns that `$HOME/.local/bin` is not in `$PATH`, the shell cannot find `akka` by name yet. Write `"$HOME/.local/bin/akka"` wherever the rest of this phase and the phases that follow say `akka`, and continue with setup. The final summary tells the user what to change.
 
 Verify by executing `akka version`. If this fails, stop and ask the user for guidance.
 
@@ -303,6 +305,12 @@ context. After restarting, the Akka MCP tools will be available.
 
 Ready to go! After restarting, run /akka:specify to start building your first feature.
 ```
+
+If Phase 4 found that `$HOME/.local/bin` is not in `$PATH`, add this to the summary:
+*"The Akka CLI is in `$HOME/.local/bin`, which is not in your `PATH`. Add
+`export PATH="$HOME/.local/bin:$PATH"` to your shell profile and open a new terminal
+before you restart. The Akka MCP server starts the CLI by name, so it cannot start
+until then."*
 
 ---
 
