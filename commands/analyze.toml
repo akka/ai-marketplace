@@ -21,7 +21,7 @@ marked **Idea record**, and open no run.
 it is available: it answers `{ console, idea, station, run, spec, topic,
 questions }`, and `console: true` means the console started this command. Only
 without that tool, the console started it when `AKKA_RUN_ID` is set in its
-environment, or when the command has no shell to run the akka CLI in. The
+environment. The
 console has already opened the run and enforced the rules for it, so in a
 console run the run is open from the first step: its id is the `run`
 `akka_run_context` answered. Any stop before the normal close, such as a
@@ -44,6 +44,12 @@ console moves the idea on. A run with no shell for the akka CLI that
 no record: open no run, ask nothing about ideas or lanes, and carry the command
 out as before the idea record, skipping every step marked **Idea record**.
 
+**Asking a person.** Outside a console run, ask each question this command
+would put to a person with the harness's question tool (`AskUserQuestion` in
+Claude Code, its equivalent in Codex or Copilot): one question per call, with the
+recommended answer as the first option. Only where the harness has no such tool,
+ask one question per message in plain text, never a list of questions.
+
 **Idea record: decisions the agent makes.** In a console run, the idea's
 decisions are the agent's when `akka_run_context` answers `decisions: agent`,
 and a person's when it answers `decisions: person`. Only where
@@ -61,8 +67,9 @@ that one decision with a person, handled as this command handles a person's
 decision, and the command goes on with its other decisions. A decision in
 `akka_run_context`'s `agentDecisions` whose `reversed` is set is not made again:
 follow the reversal's `note`. When the decisions are a person's, or
-`akka_run_decide` is not available, this paragraph does not apply, and on a
-laptop run the person decides.
+`akka_run_decide` is not available, this paragraph does not apply. Outside a
+console run it never applies: never call `akka_run_decide`, and ask the person
+(see *Asking a person*).
 
 **Idea record: analyze in a console run.** Make no remediation offer. When the
 report has CRITICAL issues, close the run with `outcome: waiting` and the

@@ -31,7 +31,7 @@ marked **Idea record**, and open no run.
 it is available: it answers `{ console, idea, station, run, spec, topic,
 questions, sentBack, tasks, gates, gatesUnread }`, and `console: true` means the console started this command. Only
 without that tool, the console started it when `AKKA_RUN_ID` is set in its
-environment, or when the command has no shell to run the akka CLI in. The
+environment. The
 console has already opened the run and enforced the rules for it, so in a
 console run the run is open from the first step: its id is the `run`
 `akka_run_context` answered. Any stop before the normal close, such as a
@@ -54,6 +54,12 @@ console moves the idea on. A run with no shell for the akka CLI that
 no record: open no run, ask nothing about ideas or lanes, and carry the command
 out as before the idea record, skipping every step marked **Idea record**.
 
+**Asking a person.** Outside a console run, ask each question this command
+would put to a person with the harness's question tool (`AskUserQuestion` in
+Claude Code, its equivalent in Codex or Copilot): one question per call, with the
+recommended answer as the first option. Only where the harness has no such tool,
+ask one question per message in plain text, never a list of questions.
+
 **Idea record: decisions the agent makes.** In a console run, the idea's
 decisions are the agent's when `akka_run_context` answers `decisions: agent`,
 and a person's when it answers `decisions: person`. Only where
@@ -73,8 +79,9 @@ that one decision with a person, handled as this command handles a person's
 decision, and the command goes on with its other decisions. A decision in
 `akka_run_context`'s `agentDecisions` whose `reversed` is set is not made again:
 follow the reversal's `note`. When the decisions are a person's, or
-`akka_run_decide` is not available, this paragraph does not apply, and on a
-laptop run the person decides.
+`akka_run_decide` is not available, this paragraph does not apply. Outside a
+console run it never applies: never call `akka_run_decide`, and ask the person
+(see *Asking a person*).
 
 **Idea record: a station sent back to.** When `akka_run_context` answers
 `sentBack` (`{ from, reason, by, at }`), the idea was sent back to this station
@@ -255,7 +262,7 @@ the work's normal end.
    1. If a run was opened and `akka_run_context` returned `tasks`, take the next task from `tasks.next` first.
    2. Before starting a task, call the `akka_run_task` MCP tool with `run` set to the run id, `task` set to the task's T-id, `agent` set to `agent-<n>` and `action: start`. Where the tool is not available, run `akka specify run task start --run <id> --task <T> --agent agent-<n>`. If it answers that the task is held, handed over or already started, skip that task and take another. Follow any instructions it returns.
    3. When the task's acceptance passes, call the same tool with `action: tick`, or run `akka specify run task tick --run <id> --task <T> --agent agent-<n>`. The CLI sets the task's box in tasks.md under its lock, so when either is available do not edit the box yourself; only when neither is available, tick the box in tasks.md as before.
-   4. When a task needs a person's decision, call the same tool with `action: raise`, `text` set to the question on one line, `options` set to a list of options each with `label` and `text`, `recommended` set to the recommended option's label and `owner` set to the role that decides, or run `akka specify run task raise --run <id> --task <T> --agent agent-<n> --text <question> --option <label>=<sentence> ... --recommended <label> --owner <role>`. Do not choose a question id: the CLI assigns the next one and returns it, and you use that id afterwards. Once the raise is recorded, move to another task. When neither the tool nor the command is available, the command's existing question handling applies unchanged; in a console run the question closes the run as `waiting`.
+   4. When a task needs a person's decision in a terminal run, ask the person at once with the question tool (see *Asking a person*), the recommended option first, and go on with the task on their answer; raise it as below only when they leave it unanswered. In a console run, call the same tool with `action: raise`, `text` set to the question on one line, `options` set to a list of options each with `label` and `text`, `recommended` set to the recommended option's label and `owner` set to the role that decides, or run `akka specify run task raise --run <id> --task <T> --agent agent-<n> --text <question> --option <label>=<sentence> ... --recommended <label> --owner <role>`. Do not choose a question id: the CLI assigns the next one and returns it, and you use that id afterwards. Once the raise is recorded, move to another task. When neither the tool nor the command is available, the command's existing question handling applies unchanged; in a console run the question closes the run as `waiting`.
 
    These calls are best-effort and never stop the run. When a run was not opened, or neither the `akka_run_task` tool nor `akka specify run task` exists on an older CLI, carry on exactly as before and say once that task progress is not recorded, unless the command has already said that the CLI predates the idea record.
 
@@ -271,7 +278,7 @@ the work's normal end.
      - Gates that cannot be read (`gates` null, with `gatesUnread` saying why, or absent, or `gate list` failing), which hold each phase a Review Gates row holds: `outcome: waiting` and a `question` that quotes `gatesUnread` or the error and asks the owner to repair the idea's gates, or, when the CLI serves no gates, to update the akka CLI; the CLI refuses a `gate` it cannot read.
      - A Review Gates row the record does not list: `outcome: waiting` and a `question` asking for `/akka:plan` to run again, which declares it.
      These two questions are not decisions: close `waiting` on them even when the idea's decisions are the agent's, and the phase stays held whatever answer is recorded. Only a declared gate's approval opens it.
-     In a terminal run, also tell the person that the approver approves the gate in the console or with `akka specify idea gate approve <idea> <gate> --version <n>`, where `<n>` is the version the gate's wait names, and that a mock gate's mock is accepted with `akka specify idea mock accept <idea> <screen>`. Only that approval opens a gate: an approval in `discovery/<topic>/mocks/index.md` or an answer given in this session does not, and this command never approves a gate or accepts a mock. With no idea (an À la carte run that recorded none) and Review Gates rows in plan.md, no gate can be approved: stop at the first gated phase, and say the idea is adopted first with `akka specify ideas adopt` and its gates declared with `/akka:plan`
+     In a terminal run, also tell the person that the approver approves the gate in the console or with `akka specify idea gate approve <idea> <gate> --version <n>`, where `<n>` is the version the gate's wait names. When the approver is the person in this session, ask them with the question tool whether they approve the gate; on yes, give them that command to run in their own interactive terminal, because the CLI refuses a gate approval from a shell whose standard input is not a terminal, such as this agent's, and name `/akka:implement` to run again after it. A gate whose approver is someone else waits for them in the console. Say also that a mock gate's mock is accepted with `akka specify idea mock accept <idea> <screen>`. Only that approval opens a gate: an approval in `discovery/<topic>/mocks/index.md` or an answer given in this session does not, and this command never approves a gate or accepts a mock. With no idea (an À la carte run that recorded none) and Review Gates rows in plan.md, no gate can be approved: stop at the first gated phase, and say the idea is adopted first with `akka specify ideas adopt` and its gates declared with `/akka:plan`
 
 8. Implementation execution rules:
    - **Component fidelity**: Implement components as mapped in plan.md's Component Architecture table. If a task needs a component not in the table, consult the "Choosing a component type" section of `akka-context/sdk/components/index.html.md`, then record the addition (with the rejected alternative) in plan.md before coding
@@ -294,7 +301,7 @@ the work's normal end.
 
 11. **Commit the implementation**:
    - Before staging, find the repository's default branch, DEFAULT: run `git symbolic-ref --short refs/remotes/origin/HEAD` and drop the `origin/` prefix (the `akka_git_*` tools do not cover it). When that fails, DEFAULT is the first of `main` and `master` that `git rev-parse --verify --quiet <name>` or `git rev-parse --verify --quiet origin/<name>` finds. When none is found, DEFAULT is unknown: treat the current branch as if it were DEFAULT in the next bullet, and skip step 13. Note DEFAULT for step 13.
-   - If the branch noted in step 2 is DEFAULT, ask the person whether to commit there, or to create a branch they name and commit there (`akka_git_create_branch`). Do not stage or commit until they answer. When a branch is created, it is the branch this run committed to, for step 13.
+   - If the branch noted in step 2 is DEFAULT, ask the person (see *Asking a person*) whether to commit there, or to create a branch they name and commit there (`akka_git_create_branch`). Do not stage or commit until they answer. When a branch is created, it is the branch this run committed to, for step 13.
    - In a console run nobody can answer, so on DEFAULT do not stage or commit: leave the implementation uncommitted, and in the final message say it is uncommitted on DEFAULT.
    - Call `akka_git_add` to stage the implementation's files
    - Call `akka_git_commit` with a descriptive message summarizing the implemented feature
@@ -302,7 +309,7 @@ the work's normal end.
 12. **Close the run**. If a run was opened, call the `akka_run_close` MCP tool with `run` set to its id, `outcome: ok`, `outputs` set to the code and test files this run created or changed and `FEATURE_DIR/tasks.md`, with `docs/` when the docs refresh ran, all as project-relative paths, and `tasks` set to the ids of the tasks this run marked `[X]`. Where the tool is not available, run `akka specify run close --run <id> --outcome ok` with one `--file <path>` for each output and one `--task <id>` for each task. The close writes the run's events into `.akka/record/` and commits nothing. On an error, print its message and stop: do not ask the merge question. After the close, read git's status of `.akka/record/`: in a console run, call the `akka_git_status` MCP tool and take the files it lists under `.akka/record/`; otherwise run `git status --porcelain -- .akka/record/`. End the final message with one line naming those files, such as "Record files to commit with your work: .akka/record/<id>/…". This command does not commit the record. When git is not available, the line says the record is in `.akka/record/<id>/`.
 
 13. **Ask about merging to the default branch**. Skip this step when the branch this run committed to is DEFAULT, or when nothing was committed:
-   - Ask the user: "Would you like to merge the current branch back to DEFAULT?", naming DEFAULT
+   - Ask the user (see *Asking a person*): "Would you like to merge the current branch back to DEFAULT?", naming DEFAULT
    - If yes: call `akka_git_checkout` to switch to DEFAULT, then `akka_git_merge` with the branch this run committed to
    - If no: stay on the current branch — the user may want to create a PR or continue iterating
 

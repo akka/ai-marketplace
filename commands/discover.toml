@@ -25,7 +25,7 @@ marked **Idea record**, and open no run.
 it is available: it answers `{ console, idea, station, run, spec, topic,
 questions, sentBack, sentBackMocks, experience }`, and `console: true` means the console started this command. Only
 without that tool, the console started it when `AKKA_RUN_ID` is set in its
-environment, or when the command has no shell to run the akka CLI in. The
+environment. The
 console has already opened the run and enforced the rules for it, so in a
 console run the run is open from the first step: its id is the `run`
 `akka_run_context` answered. Any stop before the normal close, such as a
@@ -48,6 +48,12 @@ console moves the idea on. A run with no shell for the akka CLI that
 no record: open no run, ask nothing about ideas or lanes, and carry the command
 out as before the idea record, skipping every step marked **Idea record**.
 
+**Asking a person.** Outside a console run, ask each question this command
+would put to a person with the harness's question tool (`AskUserQuestion` in
+Claude Code, its equivalent in Codex or Copilot): one question per call, with the
+recommended answer as the first option. Only where the harness has no such tool,
+ask one question per message in plain text, never a list of questions.
+
 **Idea record: decisions the agent makes.** In a console run, the idea's
 decisions are the agent's when `akka_run_context` answers `decisions: agent`,
 and a person's when it answers `decisions: person`. Only where
@@ -65,8 +71,9 @@ that one decision with a person, handled as this command handles a person's
 decision, and the command goes on with its other decisions. A decision in
 `akka_run_context`'s `agentDecisions` whose `reversed` is set is not made again:
 follow the reversal's `note`. When the decisions are a person's, or
-`akka_run_decide` is not available, this paragraph does not apply, and on a
-laptop run the person decides.
+`akka_run_decide` is not available, this paragraph does not apply. Outside a
+console run it never applies: never call `akka_run_decide`, and ask the person
+(see *Asking a person*).
 
 **Idea record: a station sent back to.** When `akka_run_context` answers
 `sentBack` (`{ from, reason, by, at }`), the idea was sent back to this station
@@ -285,7 +292,8 @@ Read the input this way:
 ### Creating a topic
 
 When the named topic has no folder, create it before running any step. There is no separate
-command for this. Ask these one at a time, each with your suggested answer:
+command for this. Ask these one at a time, each with your suggested answer as the first option (see
+*Asking a person*):
 
 1. What is the goal, or the question this topic should answer, in one sentence?
 2. Is this a new idea, or a rebuild of a system that already exists? (the track)
@@ -333,7 +341,7 @@ The topic's notes and materials are read before anything else, every time the to
    - **competitor** and **inspiration**: options and ideas for `landscape` and `scan`. An inspiration is not a competitor: record what the person admires in it, not how it competes.
    - **person**: someone to ask, for `research`. Add them to Requests for Other People with what to ask, and to the Wanted list as a wish of kind `person`; never contact anyone.
 3. **Mark each one**: set its `status:` to `read` once read, or `unreachable` when it could not be opened (a file that is not there, a folder that does not exist, a link that does not answer, a page behind a login, a variable that is not set), and tell the person what went wrong in one sentence. Change only the `status:` field of the line. A link or web page that was read is snapshotted (see *Snapshots*).
-4. **Ask from what you found**: at most three plain questions, one at a time, each with your suggested answer, about what the inputs leave open or contradict. Ask nothing the notes or materials already answer.
+4. **Ask from what you found**: at most three plain questions, one at a time, each with your suggested answer as the first option (see *Asking a person*), about what the inputs leave open or contradict. Ask nothing the notes or materials already answer.
 5. **Cite**: a finding drawn from a material names it in its evidence as `S-<CODE>-<n>`, with a page, sheet or section when it helps (`evidence: S-PAY-2 sheet Q3`).
 
 ## Snapshots
@@ -413,7 +421,7 @@ has nothing to record, its only line is `none: <what was checked>`, so a reader 
 
 ## Talking with the person
 
-- Ask one question at a time, never a list, and no more than five in a step, most important first. The items `confirm` presents, the questions `experience` asks and the reviews `mock` asks for are not counted as questions. Before asking, read the discovery files and anything the person pointed you to.
+- Ask one question at a time, never a list, and no more than five in a step, most important first, with the question tool outside a console run (see *Asking a person*). The items `confirm` presents, the questions `experience` asks and the reviews `mock` asks for are not counted as questions. Before asking, read the discovery files and anything the person pointed you to.
 - For each question, offer your suggested answer and why, so the person can reply "yes".
 - Write for someone who has never configured Akka. The first time you use a technical term, say what it means in a few plain words.
 - When the person answers "don't know", record it under Unknowns with who might know, and move on.
@@ -683,7 +691,7 @@ inference, so the person knows they are judging a guess.
 
 1. **Build the items**. Group the topic's findings that are not yet confirmed into items. Each item is one plain sentence (the restatement) in your own words that a person can judge without opening the evidence, and lists the findings it covers. Give an item `impact: high` when a wrong answer would change the scope, the data, a rule, a gate or a test; otherwise `normal`. Add every Conflicting Usage term and every Decisions to Force finding as its own item. Number new items after the highest `U-<CODE>-<n>` in the file. Write every new item into `understanding.md`, with its `v1 (AI)` explanation, `response: open` and `version: 1`, before asking anything, so nothing is lost if the conversation stops.
 2. **Ask who is answering**: their name or role, recorded on each item they answer.
-3. **Present one item at a time**, high-impact first, starting with items whose response is open. Show its identifier, its restatement and the three default parts of its newest version, and say that the example and the consequence of being wrong are behind "More"; show them when the person asks. Ask one question at a time, never a list. Do not present a summary and then offer to expand it: the default view is the item. Then ask for one of four answers:
+3. **Present one item at a time**, high-impact first, starting with items whose response is open. Show its identifier, its restatement and the three default parts of its newest version, and say that the example and the consequence of being wrong are behind "More"; show them when the person asks. Ask one question at a time, never a list; on a laptop run, ask for the answer with the question tool (see *Asking a person*). Do not present a summary and then offer to expand it: the default view is the item. Then ask for one of four answers:
    - **Agree**: the understanding is right. A reason is welcome.
    - **Amend**: the person rewrites the restatement in their own words.
    - **Comment**: the person says what is wrong or missing, and the item comes back to you.
@@ -779,7 +787,8 @@ by it.
    - `questions` holds one item for each case the standard leaves open, numbered `XQ-<n>` after
      the highest in the file, each with the nearest rule and a recommended answer.
 3. **Settle the questions with the owner.** On a laptop run, ask the idea's owner each question
-   that has no answer, one at a time, with its recommendation, and write their answer under it as
+   that has no answer, one at a time, with its recommendation as the first option (see *Asking a
+   person*), and write their answer under it as
    `answer`, `by` (their name or role) and `date` (`YYYY-MM-DD`). In a console run, whoever makes
    the idea's decisions, the owner settles them in the console: while a question has no answer,
    close the run `waiting` with the first one as its question and `experience_question` set to
